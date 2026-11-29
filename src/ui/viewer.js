@@ -21,9 +21,9 @@ export function createViewer({onChange=()=>{}}={}) {
         img.src=image.src;img.alt=image.alt;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
         item.append(img);return item;
       }));
-      grid.hidden=!list.length;say(list.length?'':'이 문서에서 보여 줄 이미지를 찾지 못했어요.');
+      grid.hidden=!list.length;say(list.length?'':'이 문서에서 보여 줄 이미지를 찾지 못했다. 구글 이미지에서 추가 검색 가능');
     } catch {
-      if(mine===token)say('이미지를 불러오지 못했어요.');
+      if(mine===token)say('이미지를 불러오지 못했다. 연결 확인 후 이미지 창을 다시 열면 재시도할 수 있다.');
     }
   }
   function open(next,n,from) {

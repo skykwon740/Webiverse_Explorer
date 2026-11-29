@@ -16,7 +16,7 @@ export function createGauge() {
     const met=progress().met,r=rankOf(met);
     num.textContent=`${met}명`;name.textContent=r.rank.name;
     meter.setAttribute('role','meter');meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax',String(max));
-    meter.setAttribute('aria-valuenow',String(Math.min(met,max)));meter.setAttribute('aria-label','발견한 외계인 수');
+    meter.setAttribute('aria-valuenow',String(Math.min(met,max)));meter.setAttribute('aria-label','만난 외계인');
     gaugeSegments(met).forEach((s,i)=>{segs[i].style.width=`${s.fill*100}%`;});
   }
   update();

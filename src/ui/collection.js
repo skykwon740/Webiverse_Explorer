@@ -28,9 +28,9 @@ export function createCollection() {
       return rows.length?`<section class="journey-group" style="--route-color:${journey.color||'var(--ui)'}"><h3>${esc(journey.start||'탐사')}</h3><ul>${rows.map(item).join('')}</ul></section>`:'';
     }).join('');
     const rest=list.filter(e=>!used.has(e));
-    const other=rest.length?`<section class="journey-group" style="--route-color:var(--dim)"><h3>루트 밖</h3><ul>${rest.map(item).join('')}</ul></section>`:'';
+    const other=rest.length?`<section class="journey-group" style="--route-color:var(--dim)"><h3>기타 기록</h3><ul>${rest.map(item).join('')}</ul></section>`:'';
     box.innerHTML=`<div class="d-card"><h2>관심·메모</h2>
-      ${list.length?groups+other:'<p class="c-empty">아직 관심 표시나 메모가 없다.</p>'}
+      ${list.length?groups+other:'<p class="c-empty">아직 저장한 관심 표시나 메모가 없다. 외계인 정보창에서 하트를 누르거나 메모를 남겨라.</p>'}
       <button type="button" class="d-continue c-close">닫기</button></div>`;
     box.hidden=false;box.querySelector('.c-close').focus({preventScroll:true});
     box.querySelector('.c-close').onclick=close;

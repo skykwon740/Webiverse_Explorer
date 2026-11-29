@@ -14,7 +14,7 @@ export function createJourney({onStart,onChange,onFocus,onArrive,onMessage,onFin
       if(!first){onMessage(NOT_FOUND_MESSAGE);return;}
       addJourneyNode(first,lang,await wiki.describe(lang,first));onChange();
     } catch {
-      onMessage('경로를 불러오지 못했습니다. 연결을 확인하고 다시 출발해 주세요.');
+      onMessage('탐험 경로를 불러오지 못했다. 연결을 확인하고 다시 출발하라.');
     } finally {
       const arrived=completeJourney();onFinish();
       if(arrived){const [lat,lon]=ll(state.walker);onFocus({lat,lon},'walk');onArrive();}

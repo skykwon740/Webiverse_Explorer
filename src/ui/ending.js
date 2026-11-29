@@ -2,7 +2,7 @@
 import {state,ROAD,routeColor} from '../core/state.js';
 import {RANKS,rankOf} from '../core/ranks.js';
 import {progress} from '../core/progress.js';
-import {currentPlanet,PLANETS,isUnlocked} from '../core/planets.js';
+import {currentPlanet} from '../core/planets.js';
 import {getInterest} from '../core/interests.js';
 import {vec} from '../core/grid.js';
 import {drawGlobeSnapshot,drawAlienSnapshot,cv,unproject,resize,project,pose,PX} from '../world/renderer.js';
@@ -31,15 +31,15 @@ export function createEnding({onReplayTutorial,onHome}={}) {
   document.getElementById('side')?.append(tools);
   const view=document.createElement('main');view.className='f-results';view.hidden=true;
   view.setAttribute('aria-label','탐험 결과');
-  view.innerHTML=`<header class="f-heading"><div><small>EXPLORATION COMPLETE</small><h1>탐험 결과</h1><p class="f-planet"></p><p class="f-instructions">행성을 움직여 탐험한 루트를 확인해보세요! 행성을 움직여 원하는 장면을 저장할 수 있습니다.</p></div></header>
-    <section class="f-route-panel" aria-live="polite"><h2>행성 탐험 길</h2><p class="f-route-empty">지구본에서 색깔 길이나 외계인을 선택해 탐험 경로를 확인하세요.</p><div class="f-route-list"></div><button type="button" class="f-return-planet">전체 행성보기</button></section>
+  view.innerHTML=`<header class="f-heading"><div><small>EXPLORATION COMPLETE</small><h1>탐험 결과</h1><p class="f-planet"></p><p class="f-instructions">행성을 돌리면 탐험한 길을 볼 수 있다. 원하는 장면은 탐험 카드로 저장할 수 있다.</p></div></header>
+    <section class="f-route-panel" aria-live="polite"><h2>탐험 경로</h2><p class="f-route-empty">행성 위의 색칠된 길이나 외계인을 선택하면 탐험 경로가 표시된다.</p><div class="f-route-list"></div><button type="button" class="f-return-planet">행성 전체 보기</button></section>
     <aside class="f-stats" aria-label="탐험 통계"></aside>
-    <footer class="f-actions"><button type="button" class="f-save">행성 저장하기</button><button type="button" class="f-other">나의 다른 행성 보기</button><button type="button" class="f-resume">계속 탐험하기</button></footer>
-    <button type="button" class="f-exit">종료</button>
-    <section class="f-save-modal" hidden role="dialog" aria-modal="true" aria-label="행성 저장하기"></section>`;
+    <footer class="f-actions"><button type="button" class="f-save">탐험 카드 저장</button><button type="button" class="f-resume">계속 탐험하기</button></footer>
+    <button type="button" class="f-exit">행성계</button>
+    <section class="f-save-modal" hidden role="dialog" aria-modal="true" aria-label="탐험 카드 저장"></section>`;
   document.body.append(view);
   const endButton=tools.querySelector('.d-end'),list=view.querySelector('.f-route-list'),empty=view.querySelector('.f-route-empty');
-  const noteTooltip=document.createElement('div');noteTooltip.className='f-note-tooltip';noteTooltip.textContent='노트 보기';noteTooltip.hidden=true;document.body.append(noteTooltip);
+  const noteTooltip=document.createElement('div');noteTooltip.className='f-note-tooltip';noteTooltip.textContent='메모 보기';noteTooltip.hidden=true;document.body.append(noteTooltip);
   let saveOpen=false,skipRepeatPromptOnce=false;
   const savedCards=new Set();
   let pointerStart=null,suppressClick=false;
@@ -57,7 +57,7 @@ export function createEnding({onReplayTutorial,onHome}={}) {
     const color=routeColorAt(root),nodes=(journey.trip||[]).map(nodeIndex=>({node:state.nodes[nodeIndex],nodeIndex})).filter(item=>item.node?.awakened);
     empty.hidden=true;
     list.innerHTML=`<div class="f-route-chip" style="--route-color:${color}"><i></i><span>시작 단어: <b>${esc(journey.start||'새 탐험')}</b></span></div>
-      <ol>${nodes.map(({node,nodeIndex},index)=>{const interest=getInterest(node),key=node.lang+':'+node.t;return `<li style="--route-color:${color}" data-route-node="${esc(key)}"><span class="f-step">${index+1}</span><button type="button" class="f-word" data-word="${esc(key)}" data-node-index="${nodeIndex}" aria-pressed="false"><span class="f-word-title"><b>${esc(node.t)}</b>${interest.heart?'<span class="f-heart" title="관심 표시">♥</span>':''}</span><small>${esc(node.lang==='ko'?'한국어':'English')}</small></button><div class="f-marks">${interest.memo.trim()?`<button type="button" class="f-note" data-note="${index}" title="노트 보기" aria-label="${esc(node.t)} 노트 보기">▤</button>`:''}</div><p class="f-note-text" data-note-text="${index}" hidden>${esc(interest.memo)}</p></li>`;}).join('')}</ol>${nodes.length?'':'<p class="f-route-empty">이 길에서 만난 외계인이 아직 없습니다.</p>'}`;
+      <ol>${nodes.map(({node,nodeIndex},index)=>{const interest=getInterest(node),key=node.lang+':'+node.t;return `<li style="--route-color:${color}" data-route-node="${esc(key)}"><span class="f-step">${index+1}</span><button type="button" class="f-word" data-word="${esc(key)}" data-node-index="${nodeIndex}" aria-pressed="false"><span class="f-word-title"><b>${esc(node.t)}</b>${interest.heart?'<span class="f-heart" title="관심 표시">♥</span>':''}</span><small>${esc(node.lang==='ko'?'한국어':'English')}</small></button><div class="f-marks">${interest.memo.trim()?`<button type="button" class="f-note" data-note="${index}" title="메모 보기" aria-label="${esc(node.t)} 메모 보기">▤</button>`:''}</div><p class="f-note-text" data-note-text="${index}" hidden>${esc(interest.memo)}</p></li>`;}).join('')}</ol>${nodes.length?'':'<p class="f-route-empty">이 길에서 만난 외계인이 아직 없다.</p>'}`;
     list.querySelectorAll('.f-word').forEach(button=>button.addEventListener('click',()=>{
       list.querySelectorAll('.f-word').forEach(word=>{word.classList.toggle('selected',word===button);word.setAttribute('aria-pressed',String(word===button));});
       list.querySelectorAll('li').forEach(row=>row.classList.toggle('selected',row.dataset.routeNode===button.dataset.word));
@@ -75,10 +75,9 @@ export function createEnding({onReplayTutorial,onHome}={}) {
     if(selectedIndex!==null){const button=list.querySelector(`.f-word[data-node-index="${selectedIndex}"]`);button?.click();}
   }
   function open() {
-    const p=progress(),r=rankOf(p.met),other=PLANETS.some(planet=>planet.id!==currentPlanet().id&&isUnlocked(globalThis.localStorage,planet.id));
+    const p=progress(),r=rankOf(p.met);
     view.querySelector('.f-planet').textContent=currentPlanet().name;
-    view.querySelector('.f-stats').innerHTML=`<div><small>외계인</small><b>${p.met}명</b></div><div><small>밝힌 면적</small><b>${(discovered()*100).toFixed(1)}%</b></div><div><small>계급 <em>${RANKS.length}개 계급 중 ${r.index+1}위</em></small><b>${esc(r.rank.name)}</b></div>`;
-    view.querySelector('.f-other').dataset.unlocked=String(other);
+    view.querySelector('.f-stats').innerHTML=`<div><small>만난 외계인</small><b>${p.met}명</b></div><div><small>밝힌 면적</small><b>${(discovered()*100).toFixed(1)}%</b></div><div><small>계급 <em>${RANKS.length}단계 중 ${r.index+1}단계</em></small><b>${esc(r.rank.name)}</b></div>`;
     view.classList.remove('has-route');document.body.classList.remove('route-selected');list.replaceChildren();empty.hidden=false;
     document.body.classList.add('results-open');view.hidden=false;resize();updateProgress();
     view.querySelector('.f-resume').focus({preventScroll:true});
@@ -135,7 +134,7 @@ export function createEnding({onReplayTutorial,onHome}={}) {
     for(let i=0;i<180;i++){const x=rand()*width,y=rand()*height,r=rand()*2+1;g.globalAlpha=.32+rand()*.65;g.fillStyle='#eaf4ff';g.shadowColor='#a8d7ff';g.shadowBlur=r*3;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();}g.globalAlpha=1;g.shadowBlur=0;
     g.strokeStyle='#50658c';g.lineWidth=3;g.strokeRect(22,22,width-44,height-44);
     if(pageIndex>0) {
-      g.fillStyle='#f5f7ff';g.textAlign='center';g.font='bold 36px sans-serif';g.fillText('발견한 루트',width/2,100,690);
+      g.fillStyle='#f5f7ff';g.textAlign='center';g.font='bold 36px sans-serif';g.fillText('탐험 경로',width/2,100,690);
       drawCardRoutes(g,56,150,688,920,journeys);
       return c;
     }
@@ -147,11 +146,11 @@ export function createEnding({onReplayTutorial,onHome}={}) {
     g.fillStyle='#9fb8df';g.textAlign='center';g.font='bold 16px sans-serif';g.fillText('탐험가 자격증',lx+lw/2,ly+34);
     const badge=document.createElement('canvas');badge.width=128;badge.height=160;drawBadge(badge,r.index);g.imageSmoothingEnabled=false;g.drawImage(badge,lx+59,ly+52,100,125);
     g.fillStyle='#fff';g.textAlign='center';g.font='bold 23px sans-serif';g.fillText(r.rank.name,lx+lw/2,ly+214,lw-20);
-    g.fillStyle='#d4ddf0';g.font='14px sans-serif';wrapText(g,r.rank.line||'새로운 행성을 탐험하고 외계인과 만났습니다.',lx+lw/2,ly+249,lw-30,21,4);
+    g.fillStyle='#d4ddf0';g.font='14px sans-serif';wrapText(g,r.rank.line||'행성을 탐험하고 외계인과 만났다.',lx+lw/2,ly+249,lw-30,21,4);
     g.strokeStyle='#7185a6';g.beginPath();g.moveTo(lx+18,ly+360);g.lineTo(lx+lw-18,ly+360);g.stroke();
-    g.fillStyle='#9fb8df';g.font='13px sans-serif';g.fillText('발견한 외계인',lx+lw/2,ly+389);g.fillStyle='#fff';g.font='bold 26px sans-serif';g.fillText(String(p.met),lx+lw/2,ly+425);
-    g.fillStyle='#91a6cc';g.font='13px sans-serif';g.textAlign='center';g.fillText(`탐구한 행성 면적  ${(discovered()*100).toFixed(1)}%`,lx+lw/2,ly+455,lw-18);
-    g.textAlign='left';g.fillStyle='#dce7fa';g.font='18px sans-serif';g.fillText('발견한 루트',56,730);
+    g.fillStyle='#9fb8df';g.font='13px sans-serif';g.fillText('만난 외계인',lx+lw/2,ly+389);g.fillStyle='#fff';g.font='bold 26px sans-serif';g.fillText(String(p.met),lx+lw/2,ly+425);
+    g.fillStyle='#91a6cc';g.font='13px sans-serif';g.textAlign='center';g.fillText(`밝힌 면적  ${(discovered()*100).toFixed(1)}%`,lx+lw/2,ly+455,lw-18);
+    g.textAlign='left';g.fillStyle='#dce7fa';g.font='18px sans-serif';g.fillText('탐험 경로',56,730);
     drawCardRoutes(g,56,756,688,330,journeys);
     return c;
   }
@@ -186,19 +185,19 @@ export function createEnding({onReplayTutorial,onHome}={}) {
   function wrapText(g,text,x,y,maxWidth,lineHeight,maxLines){const words=String(text).split(/\s+/);let line='',lines=[];for(const word of words){const test=line?line+' '+word:word;if(g.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.slice(0,maxLines).forEach((row,i)=>g.fillText(row,x,y+i*lineHeight,maxWidth));}
   function showSaveForm() {
     saveOpen=true;const modal=view.querySelector('.f-save-modal');modal.hidden=false;
-    modal.innerHTML=`<form class="f-save-box"><button type="button" class="f-modal-close" aria-label="닫기">×</button><h2>행성 저장하기</h2><p>이 작은 행성에 이름을 붙여 주세요.</p><label for="f-planet-name">행성 이름</label><input id="f-planet-name" maxlength="26" required value="${esc(currentPlanet().name)}" autocomplete="off"><button class="f-create" type="submit">카드 만들고 PNG 저장</button></form>`;
+    modal.innerHTML=`<form class="f-save-box"><button type="button" class="f-modal-close" aria-label="닫기">×</button><h2>탐험 카드 저장</h2><p>입력한 이름은 탐험 카드에만 표시된다.</p><label for="f-planet-name">카드에 기록할 행성 이름</label><input id="f-planet-name" maxlength="26" required value="${esc(currentPlanet().name)}" autocomplete="off"><button class="f-create" type="submit">탐험 카드 다운로드</button></form>`;
     modal.querySelector('.f-modal-close').onclick=closeSave;
     modal.querySelector('form').addEventListener('submit',event=>{event.preventDefault();const name=modal.querySelector('input').value.trim();if(!name)return;
       const savedKey=`umm.planet-card-saved@${currentPlanet().id}`;
       let savedBefore=savedCards.has(currentPlanet().id);
       try{savedBefore=savedBefore||globalThis.localStorage?.getItem(savedKey)==='true';}catch{}
       if(skipRepeatPromptOnce)skipRepeatPromptOnce=false;
-      else if(savedBefore&&typeof globalThis.confirm==='function'&&!globalThis.confirm('이미 한 번 저장했습니다. 또 저장하시겠습니까?'))return;
+      else if(savedBefore&&typeof globalThis.confirm==='function'&&!globalThis.confirm('이 행성의 카드를 저장한 적이 있다. 현재 모습으로 다시 다운로드하겠는가?'))return;
       const safeName=name.replace(/[\\/:*?"<>|]/g,'-'),pages=cardRoutePages(),totalPages=pages.length;
       const cards=pages.map((routes,index)=>({url:cardCanvas(name,index,routes).toDataURL('image/png'),index}));
       cards.forEach(({url},index)=>{const anchor=document.createElement('a');anchor.href=url;anchor.download=`${safeName}-planet${totalPages>1?`-${index+1}`:''}.png`;anchor.click();});
       savedCards.add(currentPlanet().id);try{globalThis.localStorage?.setItem(savedKey,'true');}catch{}
-      modal.innerHTML=`<section class="f-save-box f-preview"><button type="button" class="f-modal-close" aria-label="닫기">×</button><h2>행성 카드가 저장됐어요</h2><p>${esc(name)} 카드 ${totalPages}장을 PNG로 다운로드했습니다.</p><div class="f-preview-cards">${cards.map(({url},index)=>`<figure><img alt="${esc(name)} 행성 탐험 카드 ${index+1}" src="${url}"><a class="f-download" href="${url}" download="${esc(safeName)}-planet${totalPages>1?`-${index+1}`:''}.png">PNG 다시 저장 ${totalPages>1?index+1:''}</a></figure>`).join('')}</div></section>`;
+      modal.innerHTML=`<section class="f-save-box f-preview"><button type="button" class="f-modal-close" aria-label="닫기">×</button><h2>행성 카드 완성</h2><p>${esc(name)} 카드 ${totalPages}장을 만들었다. 아래 버튼으로 PNG 파일을 다운로드할 수 있다.</p><div class="f-preview-cards">${cards.map(({url},index)=>`<figure><img alt="${esc(name)} 행성 탐험 카드 ${index+1}" src="${url}"><a class="f-download" href="${url}" download="${esc(safeName)}-planet${totalPages>1?`-${index+1}`:''}.png">PNG 다운로드 ${totalPages>1?index+1:''}</a></figure>`).join('')}</div></section>`;
       modal.querySelector('.f-modal-close').onclick=closeSave;
     });
     modal.querySelector('input').focus({preventScroll:true});
@@ -210,10 +209,6 @@ export function createEnding({onReplayTutorial,onHome}={}) {
   view.querySelector('.f-resume').addEventListener('click',()=>{skipRepeatPromptOnce=true;close();});
   view.querySelector('.f-exit').addEventListener('click',()=>onHome?.());
   view.querySelector('.f-save').addEventListener('click',showSaveForm);
-  view.querySelector('.f-other').addEventListener('click',()=>{
-    if(view.querySelector('.f-other').dataset.unlocked==='true')onHome?.();
-    else globalThis.alert?.('아직 다른 행성을 열지 못했습니다!');
-  });
   addEventListener('keydown',event=>{if(event.key==='Escape'&&!view.hidden){if(saveOpen)closeSave();else close();}});
   return {open,close,isOpen:()=>!view.hidden,tick:updateProgress};
 }

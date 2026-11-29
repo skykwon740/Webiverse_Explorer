@@ -18,16 +18,16 @@ function paint(canvas,frame) {
   }));
 }
 const LINES=[
-  w=>`나는 '${w}' 집안의 떠돌이야. 우리 가족 만나러 올래?`,
-  w=>`쉿… 사실 난 '${w}' 가문에서 가출했어. 데려다줄래?`,
-  w=>`길을 잃었어. '${w}' 마을이 어느 쪽인지 알아?`,
+  w=>`나는 '${w}' 집안의 떠돌이야. 우리 가족 만나러 갈래?`,
+  w=>`쉿… 사실 난 '${w}' 가문에서 가출했어. 우리 가족이 궁금하면 같이 갈래?`,
+  w=>`'${w}' 마을에 가는 길이야. 같이 갈래?`,
 ];
 
 export function createWanderer({canAppear,onMeet,onFollow,demo=false}) {
   const root=document.createElement('div');root.className='d-wanderer';root.hidden=true;
   root.innerHTML=`<button type="button" class="d-wbody" aria-label="떠돌이 외계인과 접촉"><canvas width="48" height="48"></canvas></button>
-    <div class="d-bubble" hidden><p></p><div><button type="button" class="d-follow">따라가기</button>
-    <button type="button" class="d-bye">괜찮아</button></div></div>`;
+    <div class="d-bubble" hidden><p></p><div><button type="button" class="d-follow">같이 가기</button>
+    <button type="button" class="d-bye">다음에</button></div></div>`;
   document.body.append(root);
   const canvas=root.querySelector('canvas'),bubble=root.querySelector('.d-bubble');
   const range=demo?[8e3,15e3]:[45e3,100e3],stay=demo?20e3:16e3;

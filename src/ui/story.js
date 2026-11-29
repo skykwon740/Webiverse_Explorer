@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const storyEl=$('story'),summaryEl=$('storySummary'),guideEl=$('familyGuide'),listEl=$('familyBoxes');
 const titleEl=$('familyTitle'),rerollEl=$('familyReroll'),retryEl=$('storyRetry');
 const keyOf=n=>n.lang+':'+n.t;
-const FAMILY_FAILED='가족을 불러오지 못했어요. 연결을 확인하고 다시 불러와 주세요.';
+const FAMILY_FAILED='가족을 불러오지 못했다. 연결을 확인하고 다시 불러오기를 눌러라.';
 
 export function createStory({onChoose,onFirstContact,onToggle}) {
   const stories=new Map(),pools=new Map(),shown=new Map();
@@ -32,7 +32,7 @@ export function createStory({onChoose,onFirstContact,onToggle}) {
       button.addEventListener('click',()=>{if(node===from&&!state.busy)onChoose(from,c);});
       item.append(button);return item;
     }));
-    guideEl.textContent=list.length?'':'이 문서에서는 이어질 가족을 찾지 못했어요.';
+    guideEl.textContent=list.length?'':'새로 만날 가족을 찾지 못했다. 다른 관심사로 출발하라.';
   }
   // 가족만 다시 뽑는다. 요약은 건드리지 않는다
   async function loadFamily(n) {
@@ -54,9 +54,9 @@ export function createStory({onChoose,onFirstContact,onToggle}) {
     summaryEl.textContent='이야기를 듣는 중…';
     const summary=cached(stories,key,()=>fetchStory(n.lang,n.t)).then(s=>{
       if(mine!==token)return;
-      summaryEl.textContent=!s?'위키백과에서 이 문서를 찾지 못했어요.'
-        :s.summary||'요약이 없는 문서예요.';
-    },()=>{if(mine===token){summaryEl.textContent='이야기를 불러오지 못했어요.';retryEl.hidden=false;}});
+      summaryEl.textContent=!s?'위키백과에서 이 문서를 찾지 못했다.'
+        :s.summary||'요약이 없는 문서다.';
+    },()=>{if(mine===token){summaryEl.textContent='이야기를 불러오지 못했다. 다시 불러오기를 눌러라.';retryEl.hidden=false;}});
     await Promise.all([summary,loadFamily(n)]);
   }
   function open(n) {

@@ -11,7 +11,7 @@ export function bindSearch(onSearch) {
   document.getElementById('bar').addEventListener('submit',event=>{
     event.preventDefault();if(state.busy)return;
     const query=input.value.trim();
-    if(!query||query.length>100){setStatus('관심사를 1~100자로 입력해 주세요.');input.focus();return;}
+    if(!query||query.length>100){setStatus('관심사를 1~100자로 입력하라.');input.focus();return;}
     input.blur();onSearch(query);
   });
 }
@@ -43,7 +43,7 @@ function showHint() {
   const onNode = state.nodes.some(n => nodeCell(n) === state.here);
   const look = [['드래그', '회전'], ['휠', '확대']];
   let items;
-  if (state.pending) items = [['', '루트 찾는 중…']];
+  if (state.pending) items = [['', '탐험 경로 찾는 중…']];
   else if (state.here < 0) items = [['클릭', '관심사 입력 후 출발'], ...look];
   else if (onNode && storyOpen) items = [['Esc', '닫기']];
   else if (onNode) items = [];

@@ -24,11 +24,11 @@ assert.equal(matchTitle('  ',['미국']),undefined);
 
 // 2. 메모: 승인된 삭제는 괄호 안내뿐이므로 보이는 라벨 '메모'는 남는다. 하트 저장 실패는 기존 하트 문구
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert.match(html,/<label for="memoText">메모<\/label>/);
+assert.match(html,/<label for="memoText">메모 · 자동 저장<\/label>/);
 assert.equal(html.includes('다른 장소로 이동하기 전에 저장해 주세요'),false);
 const memo=fs.readFileSync(new URL('../src/ui/memo.js',import.meta.url),'utf8');
 assert.match(memo,/else status\.textContent=HEART_FAILED;/);
-assert.match(memo,/HEART_FAILED='저장하지 못했습니다\. 브라우저 저장 공간을 확인해 주세요\.'/);
+assert.match(memo,/HEART_FAILED='관심 표시를 저장하지 못했다\. 브라우저 저장 공간을 확인하라\.'/);
 console.log('PASS: not-in-Wikipedia words are not replaced by unrelated full-text hits, memo label kept, heart save failure keeps its own message.');
 // 3. 소리 끄기 토글은 없다 (사용자 결정 11/25 「토글 빼기」). 발걸음 소리는 항상 켜져 있다
 assert.equal(/id="sound"/.test(html),false);
