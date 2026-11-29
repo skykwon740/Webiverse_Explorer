@@ -28,7 +28,7 @@ export function createMission({startJourney,onHome}) {
     const unlocked=!r.next&&nextPlanet(currentPlanet().id);
     if(r.index>prev&&r.index>0&&!tutorial.isRunning())
       radio.notice([`승진 통보. 새 계급: ${r.rank.name}.`,r.rank.line,
-        r.next?`다음 계급 ${r.next.name}까지 외계인 ${r.left}명.`:'최고 계급 달성. 더 오를 곳이 없다.',
+        r.next?`다음 계급 ${r.next.name}까지 외계인 ${r.left}명.`:'최고 계급 달성. 탐험은 계속할 수 있다.',
         unlocked?`${unlocked.name}이 열렸다. 탐험을 마치면 행성계에서 갈 수 있다.`:''].filter(Boolean),unlocked?4200:3200);
     lastRank=r.index;
   }

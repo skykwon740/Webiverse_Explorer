@@ -47,7 +47,7 @@ function drawStars(canvas) {
 function meter(met) {
   return `<span class="home-meter" aria-hidden="true">${gaugeSegments(met).map(s=>
     `<span style="flex-grow:${s.to-s.from};--c:${s.rank.visor}"><i style="width:${(s.fill*100).toFixed(1)}%"></i></span>`).join('')}</span>
-    <small>발견한 외계인 수 ${met}명</small>`;
+    <small>만난 외계인 ${met}명</small>`;
 }
 
 export function createHome({storage,onEnter}) {
@@ -56,6 +56,7 @@ export function createHome({storage,onEnter}) {
   root.id='home';root.setAttribute('aria-labelledby','homeTitle');
   root.innerHTML=`<canvas class="home-stars" aria-hidden="true"></canvas>
     <h1 id="homeTitle">행성계</h1>
+    <p class="home-hint">탐험할 행성을 선택하라.</p>
     <div class="home-system"><span class="home-sun" aria-hidden="true"></span><ol class="home-planets"></ol></div>`;
   document.body.append(root);
   const list=root.querySelector('.home-planets');
@@ -65,10 +66,10 @@ export function createHome({storage,onEnter}) {
     button.type='button';button.className='home-planet';
     const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;canvas.setAttribute('aria-hidden','true');
     button.append(canvas);
-    // 잠긴 행성 안내는 AI 초안 — 워딩 담당 확인
+    // 잠금 조건에는 바로 앞 행성 이름을 표시한다.
     button.insertAdjacentHTML('beforeend',open
       ?`<b>${planet.name}</b><span class="home-rank">${rank.name}</span>${meter(met)}`
-      :`<b>${planet.name}</b><span class="home-lock">잠김</span><small>앞 행성에서 ${RANKS.at(-1).name}가 되면 열린다</small>`);
+      :`<b>${planet.name}</b><span class="home-lock">잠김</span><small>${PLANETS[PLANETS.indexOf(planet)-1]?.name}에서 ‘${RANKS.at(-1).name}’ 달성 시 개방</small>`);
     if(open)button.addEventListener('click',()=>onEnter(planet.id));
     else button.setAttribute('aria-disabled','true');
     drawPlanet(canvas,planet,open?readPlanetMap(storage,planet.id):undefined,!open);
