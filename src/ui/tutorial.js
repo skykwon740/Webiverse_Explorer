@@ -86,7 +86,7 @@ export function createTutorial({radio,onFinish}) {
   async function flow() {
     radio.open({step:'',skip});radio.spot(null);
     await guard(radio.line('착륙 확인. 이 행성에는 <단어 외계인>들이 살고 있다.'));
-    await guard(radio.line('외계인들은 모두 가족으로 이어져 있다. 이들을 만나며 외계 인맥을 넓히고, 이 미지의 생명체들을 이해하는 것이 너의 임무다.'));
+    await guard(radio.line('외계인들은 가족으로 이어져 있다. 가족을 따라가며 다양한 외계인을 만나는 것이 너의 임무다.'));
     await guard(radio.line('지금부터 훈련을 시작한다.'));
 
     for(;;) {
@@ -97,7 +97,7 @@ export function createTutorial({radio,onFinish}) {
       radio.setStep('2/4');showBoth(first);
       radio.spot(around(()=>[screen(first),walkerPoint()]));
       await guard(radio.line('목표 외계인 발견.',{click:false}));
-      await approach(first,'땅을 클릭해 외계인에게 접근하라.');
+      await approach(first,'외계인을 클릭해 다가가라.');
       await sleep(500);
 
       // 3/4 접촉: 도착하면 정보창이 저절로 열린다 (이미 열려 있으면 바로 진행). 닫은 뒤에는 외계인을 클릭하면 다시 열린다
@@ -105,26 +105,25 @@ export function createTutorial({radio,onFinish}) {
       radio.spot(around(()=>[screen(first)],HOOKS.window));
       const infoLine='도착하면 정보창이 뜬다. 닫은 뒤에는 외계인을 클릭하면 다시 뜬다.';
       await guard(radio.line(infoLine));
-      await guard(radio.line('조작은 이렇다. 클릭은 이동, 드래그는 회전, 휠은 확대.'));
+      await guard(radio.line('클릭하면 이동한다. 드래그하면 행성이 돌아가고, 휠을 굴리면 확대하거나 축소할 수 있다.'));
       if(!visible(HOOKS.story)){radio.line(infoLine,{click:false});await until(()=>visible(HOOKS.story));}
 
       // 4/4 가족 추적
-      radio.setStep('4/4');radio.spot(HOOKS.window);
+      radio.setStep('4/4');radio.spot(null);
       await guard(radio.line('정보창 속 위키백과 문서에는 다른 단어들이 링크로 걸려 있다. 그 단어들이 이 외계인의 가족이다.'));
       radio.line('가족의 위치를 찾는 중…',{click:false});
       await until(()=>$(HOOKS.family)?.children.length||!/찾는 중/.test($(HOOKS.familyGuide)?.textContent??'찾는 중'));
       if(!$(HOOKS.family)?.children.length) {
-        await guard(radio.line('이 외계인은 가족의 행방을 모른다. 다른 이름으로 다시 출발하라.'));
+        await guard(radio.line('새로 만날 가족을 찾지 못했다. 다른 관심사로 출발하라.'));
         continue;   // back to 1/4
       }
-      // 좁은 화면의 아래 판은 가족 칸이 접힌 아래쪽에 있다. 어두운 막이 스크롤을 막으므로 먼저 보이게 한다
+      const before=state.trip.length;
+      // 선택지를 열기 전에 두 신호를 모두 구독한다. 안내 타이핑 중 선택해도 놓치지 않는다.
+      const started=once('journeyStart'),ended=once('journeyEnd');
+      // 좁은 화면에서도 선택할 단어가 보이게 한 뒤 조작을 허용한다.
       $(HOOKS.family)?.scrollIntoView({block:'nearest'});
       radio.spot(areaOf(HOOKS.familyHead,HOOKS.familyRule,HOOKS.family));
-      await guard(radio.line(`링크 단어 중 랜덤 ${$(HOOKS.family).children.length===3?'세':$(HOOKS.family).children.length+''} 명의 위치를 찾아냈다. ↻를 누르면 다시 뽑는다.`));
-      radio.line('한 명을 골라 추적하라.',{click:false});
-      const before=state.trip.length;
-      // extend()는 거의 동기라 journeyStart·journeyEnd가 연달아 나간다. 끝 신호를 미리 걸어 둬야 놓치지 않는다
-      const started=once('journeyStart'),ended=once('journeyEnd');
+      radio.line('아래 단어 중 하나를 눌러 가족을 만나러 가라. ↻를 누르면 다른 가족을 찾는다.',{click:false});
       await guard(started);radio.spot('clear');
       await guard(ended);
       if(state.trip.length<=before){radio.spot(HOOKS.window);await guard(radio.line('추적 실패. 다시 시도하라.'));continue;}
@@ -142,7 +141,7 @@ export function createTutorial({radio,onFinish}) {
     // 종료
     radio.setStep('');radio.spot(false);
     await guard(radio.line('훈련 종료. 계급: 견습 우주인.'));
-    await guard(radio.line('외계인을 많이 만날수록 행성 내의 지위가 높아진다. 최대한 다양한 외계인과 접촉하도록.'));
+    await guard(radio.line('외계인을 많이 만날수록 계급이 오른다. 다양한 외계인과 접촉하도록.'));
     await guard(radio.line('계급은 만난 외계인 수로 정해진다. 같은 외계인은 한 번만 센다. 현재 계급은 화면 위쪽 게이지에서 확인하라.'));
   }
 

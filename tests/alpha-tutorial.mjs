@@ -55,8 +55,8 @@ assert.equal(Object.entries(source).some(([f,s])=>f!=='src/ui/briefing.js'&&/fro
 // 5) 튜토리얼 대사: 자동 열림·조작·가족 안내가 있고, 떠돌이 대사·'이야기 듣기'는 없다
 const tutorial=source['src/ui/tutorial.js'];
 assert.ok(tutorial.includes('도착하면 정보창이 뜬다. 닫은 뒤에는 외계인을 클릭하면 다시 뜬다.'));
-assert.ok(tutorial.includes('클릭은 이동, 드래그는 회전, 휠은 확대'));
-assert.ok(tutorial.includes('랜덤')&&tutorial.includes('↻'));
+assert.ok(tutorial.includes('휠을 굴리면 확대하거나 축소할 수 있다'));
+assert.ok(tutorial.includes('아래 단어 중 하나를 눌러 가족을 만나러 가라')&&tutorial.includes('↻'));
 assert.ok(tutorial.includes('state.walkPath.length===0'),'waits for the walk to end at the new alien');
 assert.equal(/이야기 듣기|이야기를 들은|떠돌이/.test(tutorial.replace(/\/\/.*$/gm,'')),false);
 console.log('PASS: team not-found phrase and tutorial recognition, approved removals absent and kept texts present, tutorial starts without briefing, tutorial lines cover auto-open, controls and family reroll.');
