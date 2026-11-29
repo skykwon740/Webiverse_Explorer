@@ -90,7 +90,7 @@ arrive();
 assert.equal($('resultActions').hidden,false);assert.equal($('story').hidden,false);
 assert.equal($('familyTitle').textContent,'“농구”의 가족들');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert.ok(html.includes('<p id="familyRule">위키백과 문서 링크 단어 중 랜덤 3개</p>'));
+assert.ok(html.includes('<p id="familyRule">문서에 연결된 단어들이 가족으로 나타난다. 만나고 싶은 가족을 선택하라.</p>'));
 for(const gone of ['openStory','id="again"','interestPanel','embedWiki','memoToggle','메모 저장'])assert.equal(html.includes(gone),false,gone);
 assert.equal(focused,$('story'));assert.deepEqual(contacts,['농구']);
 await settle();
@@ -117,7 +117,7 @@ for(let i=0;i<6;i++){
 // 가져오기에 실패하면 '다시 불러오기'가 나온다
 const realFetch=globalThis.fetch;globalThis.fetch=async()=>({ok:false,status:500,json:async()=>({})});
 $('familyReroll').fire('click');await settle();
-assert.equal($('storyRetry').hidden,false);assert.match($('familyGuide').textContent,/불러오지 못했어요/);
+assert.equal($('storyRetry').hidden,false);assert.match($('familyGuide').textContent,/불러오지 못했다/);
 globalThis.fetch=realFetch;$('storyRetry').fire('click');await settle();
 assert.equal($('storyRetry').hidden,true);assert.equal(names().length,3);
 
@@ -160,5 +160,5 @@ hideResults();assert.equal($('resultActions').hidden,true);arrive();assert.equal
 results.openStory();arrive();
 globalThis.localStorage={getItem:()=>null,setItem(){throw new Error('quota');}};
 $('memoText').value='저장 안 됨';$('memoText').fire('input');await settle();
-assert.match($('memoStatus').textContent,/저장하지 못했습니다/);
+assert.match($('memoStatus').textContent,/메모를 저장하지 못했다/);
 console.log('PASS: image filter and fetch, auto-open only on arrival, first contact once, closed window stays closed until clicked, reroll avoids shown family, hover-line cards, heart/memo autosave and failure notice, one overlay at a time, Esc/leave/new journey close overlay.');

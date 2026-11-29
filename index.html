@@ -41,7 +41,7 @@
     <div class="interest">
       <button id="heart" type="button" aria-label="관심 표시" aria-pressed="false">♡</button>
       <div class="memo-box">
-        <label for="memoText">메모</label>
+        <label for="memoText">메모 · 자동 저장</label>
         <textarea id="memoText" maxlength="500" rows="3" aria-describedby="memoCount"></textarea>
         <span id="memoCount">0/500</span>
       </div>
@@ -53,29 +53,29 @@
       <h3 id="familyTitle"></h3>
       <button id="familyReroll" type="button" aria-label="가족 다시 뽑기">↻</button>
     </div>
-    <p id="familyRule">위키백과 문서 링크 단어 중 랜덤 3개</p>
+    <p id="familyRule">문서에 연결된 단어들이 가족으로 나타난다. 만나고 싶은 가족을 선택하라.</p>
     <p id="familyGuide" aria-live="polite"></p>
     <ul id="familyBoxes" aria-labelledby="familyTitle"></ul>
     <button id="storyRetry" type="button" hidden>다시 불러오기</button>
   </section>
 </div>
 <div id="top">
-  <div id="found"><span id="foundLabel">발견한 외계인 수</span><b id="foundNum"></b><div id="meter"></div><small id="foundRank"></small></div>
+  <div id="found"><span id="foundLabel">만난 외계인</span><b id="foundNum"></b><div id="meter"></div><small id="foundRank"></small></div>
 </div>
-<button id="follow" type="button" hidden>캐릭터로 돌아가기</button>
+<button id="follow" type="button" hidden>우주인 위치 보기</button>
 <aside id="side">
   <div id="controls">
     <form id="bar">
-      <input id="q" aria-label="탐험을 시작할 관심사" placeholder="관심사" autocomplete="off" maxlength="100" aria-describedby="searchCount">
+      <input id="q" aria-label="탐험을 시작할 관심사" placeholder="예: 우주, 음악" autocomplete="off" maxlength="100" aria-describedby="searchCount">
       <button id="goBtn">출발</button>
     </form>
     <p id="searchCount">0/100</p>
     <div id="toggles">
-      <label><input id="autoMove" type="checkbox" checked> 자동 이동</label>
+      <label><input id="autoMove" type="checkbox" checked> 선택한 외계인에게 자동 이동</label>
     </div>
   </div>
   <p id="status" role="status" aria-live="polite"></p>
-  <div id="routeBox"><h2>루트</h2><div id="chain"></div></div>
+  <div id="routeBox"><h2>탐험 경로</h2><div id="chain"></div></div>
   <div id="hint"></div>
 </aside>
 

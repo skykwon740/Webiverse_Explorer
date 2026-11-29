@@ -13,7 +13,7 @@ data.set('webglobe3',JSON.stringify({c:'0'.repeat(CELL_COUNT),n:[],r:[],t:[],h:-
 assert.equal(load(),true);
 
 // 1) 위키백과에 없는 단어: 팀이 정한 문구가 그대로 나가고, 튜토리얼 1/4가 그것을 '없음'으로 알아본다
-const TEAM='해당 외계인은 이 행성에 없다. 다른 이름을 입력하라.';
+const TEAM='그 이름의 외계인을 찾지 못했다. 다른 관심사를 입력하라.';
 assert.equal(NOT_FOUND_MESSAGE,TEAM);
 const messages=[];
 const journey=createJourney({wiki:{search:async()=>undefined,describe:async()=>''},
@@ -22,7 +22,7 @@ await journey.run('없는문서','ko');
 assert.deepEqual(messages,[TEAM],'journey reports the team phrase when Wikipedia has no such document');
 assert.equal(inputRetryLine(messages[0]),TEAM,'tutorial reads it as "no such alien"');
 assert.equal(inputRetryLine(''),TEAM);
-assert.match(inputRetryLine('경로를 불러오지 못했습니다. 연결을 확인하고 다시 출발해 주세요.'),/통신 장애/,'network failure keeps its own branch');
+assert.match(inputRetryLine('탐험 경로를 불러오지 못했다. 연결을 확인하고 다시 출발하라.'),/통신 장애/,'network failure keeps its own branch');
 
 // 2) 승인된 삭제 목록: 화면에 나오는 코드에 남아 있지 않다
 const root=fileURLToPath(new URL('..',import.meta.url));
@@ -39,11 +39,11 @@ for(const phrase of removed)assert.equal(all.includes(phrase),false,`removed phr
 assert.equal(/가족 후보/.test(source['index.html']+source['src/ui/story.js'].replace(/^\s*\/\/.*$/gm,'')),false,'visible "가족 후보" is now "가족"');
 
 // 3) 남기는 것
-assert.ok(source['src/ui/story.js'].includes('이 문서에서는 이어질 가족을 찾지 못했어요.'));
-assert.ok(source['src/ui/story.js'].includes('가족을 불러오지 못했어요.'));
-assert.ok(source['src/ui/story.js'].includes('요약이 없는 문서예요.'));
+assert.ok(source['src/ui/story.js'].includes('새로 만날 가족을 찾지 못했다. 다른 관심사로 출발하라.'));
+assert.ok(source['src/ui/story.js'].includes('가족을 불러오지 못했다.'));
+assert.ok(source['src/ui/story.js'].includes('요약이 없는 문서다.'));
 for(const phrase of ['떠돌이 외계인 포착','보따리를 멘'])assert.equal(all.includes(phrase),false,`wanderer guide text is back: ${phrase}`);
-assert.ok(source['src/ui/panel.js'].includes("['Esc', '닫기']")&&source['src/ui/panel.js'].includes('관심사를 1~100자로 입력해 주세요.'));
+assert.ok(source['src/ui/panel.js'].includes("['Esc', '닫기']")&&source['src/ui/panel.js'].includes('관심사를 1~100자로 입력하라.'));
 assert.ok(source['index.html'].includes('aria-label="정보창 닫기"')&&source['index.html'].includes('id="searchCount"'));
 assert.equal(/aria-describedby="searchCount"/.test(source['index.html']),true);
 

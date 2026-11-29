@@ -1,7 +1,7 @@
 import {getInterest,saveInterest,MEMO_LIMIT} from '../core/interests.js';
 // 외계인 정보창의 관심 표시(하트)와 메모. 메모는 입력 뒤 잠시 있다가, 정보창이 닫힐 때, 다른 외계인으로 바뀔 때 저장한다.
-const FAILED='저장하지 못했습니다. 글자 수와 브라우저 저장 공간을 확인해 주세요.';
-const HEART_FAILED='저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.';   // 기존 하트 저장 실패 문구
+const FAILED='메모를 저장하지 못했다. 글자 수와 브라우저 저장 공간을 확인하라.';
+const HEART_FAILED='관심 표시를 저장하지 못했다. 브라우저 저장 공간을 확인하라.';   // 기존 하트 저장 실패 문구
 let active=null;
 export const flushMemo=()=>active?.flush();
 export function createMemo({delay=600}={}) {

@@ -4,6 +4,6 @@ import {NOT_FOUND_MESSAGE} from '../core/messages.js';
 
 export function inputRetryLine(message) {
   return !message||message===NOT_FOUND_MESSAGE
-    ?'해당 외계인은 이 행성에 없다. 다른 이름을 입력하라.'
+    ?NOT_FOUND_MESSAGE
     :'통신 장애 발생. 연결을 확인하고 다시 입력하라.';
 }
