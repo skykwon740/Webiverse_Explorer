@@ -57,7 +57,7 @@ export function followerSpots(trail, walker, count, gap = GAP) {
   return out;
 }
 
-// 헬멧 유리: assets/astronaut.png를 14×16으로 줄였을 때 어두운 무채색(약 #28~#2e, 채널 차 ≤6)인 칸.
+// 헬멧 유리: assets/astronaut.png(14×16 픽셀 그림)에서 어두운 무채색(#2a2a2a·#373737, 채널 차 ≤6)인 칸.
 // 윤곽선(#10~#14, 푸른 기)과 몸통 그림자(#2e354d 등 푸른 기)는 건드리지 않는다.
 export const isVisorPixel = (r, g, b, a = 255) => a > 0 && Math.min(r, g, b) >= 0x1f && Math.max(r, g, b) <= 0x3a && Math.max(r, g, b) - Math.min(r, g, b) <= 6;
 
