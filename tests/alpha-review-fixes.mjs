@@ -22,9 +22,10 @@ assert.equal(await search('ko','블랙핑크 콘서트'),'블랙핑크','a word 
 assert.equal(await search('ko','웹프개 탐험'),'탐험','a title holding a word of the input matches');
 assert.equal(matchTitle('  ',['미국']),undefined);
 
-// 2. 메모: 승인된 삭제는 괄호 안내뿐이므로 보이는 라벨 '메모'는 남는다. 하트 저장 실패는 기존 하트 문구
+// 2. 메모: '메모 · 자동 저장'은 메모 칸 안 보기 글자로 보인다(사용자 요청 11/30). label은 숨겨진 채 이름으로 남는다. 하트 저장 실패는 기존 하트 문구
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert.match(html,/<label for="memoText">메모 · 자동 저장<\/label>/);
+assert.match(html,/<label for="memoText"[^>]*>메모 · 자동 저장<\/label>/);   // 화면엔 안 보여도 화면 읽기 프로그램용 이름은 남는다
+assert.match(html,/<textarea id="memoText"[^>]*placeholder="메모 · 자동 저장"/);
 assert.equal(html.includes('다른 장소로 이동하기 전에 저장해 주세요'),false);
 const memo=fs.readFileSync(new URL('../src/ui/memo.js',import.meta.url),'utf8');
 assert.match(memo,/else status\.textContent=HEART_FAILED;/);

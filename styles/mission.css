@@ -199,18 +199,32 @@ body.results-open #labels,body.results-open .d-radio,body.results-open .d-wander
 .d-briefing .d-ladder li {padding-block:2px;}
 .d-briefing .d-continue {position:sticky;bottom:0;box-shadow:0 -10px 0 var(--bg);}
 
-/* top bar: found-alien gauge (rank-colored segments) + collection button */
+/* top bar: found-alien gauge (rank stepper) + collection button */
 #top {display:flex;gap:12px;align-items:center;}
 #found {flex:1;min-width:0;gap:8px;}
 #foundLabel,#foundNum {white-space:nowrap;}
 #foundNum {font-weight:normal;color:var(--fg);}
-#foundRank {color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;white-space:nowrap;}
+#foundRank {color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;white-space:nowrap;font-weight:normal;}
 #meter {display:flex;min-width:60px;padding:0;gap:0;}
-#meter .seg {display:block;flex-basis:0;min-width:0;border-left:2px solid var(--ui);background:transparent;}
-#meter .seg:first-child {border-left:0;}
-#meter .seg i {display:block;height:100%;width:0;background:var(--c);}
+/* 단계 표시: 선 위 동그라미(계급이 바뀌는 지점) + 그 아래 계급 이름 */
+#meter.stepper {position:relative;display:block;height:32px;border:0;margin:0 8px;}
+#meter .step-track {position:absolute;top:6px;height:2px;background:var(--dim);}
+#meter .step-track i {display:block;height:100%;width:0;background:var(--ui);}
+#meter .step {position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;}   /* 이름은 선·원에서 떨어져 아래에 */
+/* 양 끝 이름은 바깥으로 넘치지 않게 안쪽으로 정렬 (동그라미는 그대로 끝점에) */
+#meter .step.first {transform:translateX(-7px);align-items:flex-start;}
+#meter .step.last {transform:translateX(calc(-100% + 7px));align-items:flex-end;}
+#meter .step-dot {display:flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;
+  border:2px solid var(--dim);background:var(--bg);color:var(--dim);font-family:'Galmuri11',monospace;font-size:9px;font-weight:normal;line-height:1;}
+#meter .step-name {font-family:'Galmuri11',monospace;font-size:10px;line-height:1;white-space:nowrap;color:#6b7b84;}
+#meter .step[data-state="done"] .step-dot {background:var(--ui);border-color:var(--ui);color:var(--bg);}
+#meter .step[data-state="done"] .step-name {color:#9aa7ae;}
+#meter .step[data-state="now"] .step-dot {background:var(--ui);border-color:var(--ui);color:var(--bg);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ui);}
+#meter .step[data-state="now"] .step-name {color:var(--fg);}
 .c-open {flex:none;font-size:12px;padding:2px 8px;white-space:nowrap;}
-@media(max-width:600px){#top {gap:8px;padding:12px 10px;}#found {gap:6px;font-size:13px;}#foundRank {display:none;}}
+@media(max-width:600px){#top {gap:8px;padding:12px 10px;}#found {gap:6px;font-size:13px;}#foundRank {display:none;}
+  /* 좁은 화면: 이름이 겹치지 않게 지금 계급 이름만 */
+  #meter .step:not([data-state="now"]) .step-name {display:none;}}
 
 /* collection dialog */
 .c-box .journey-group {margin-bottom:14px;}
