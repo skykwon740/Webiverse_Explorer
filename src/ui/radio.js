@@ -9,6 +9,32 @@ export function radioPlacement(hole,{height,viewport,topBar=0,gap=20}) {
   return atBottom&&!atTop?'top':'bottom';
 }
 
+// 무전기 아이콘 9×17 픽셀: b UI 파랑(--ui), o UI 주황(--node) 화면(깜빡임). 비어 있는 칸(.)은 버튼·스피커 구멍
+const RADIO_ICON=[
+  '.b.......',
+  '.b.......',
+  '.b.......',
+  '.b.......',
+  '.b...bb..',
+  'bbbbbbbbb',
+  'bbbbbbbbb',
+  'booooooob',
+  'booooooob',
+  'booooooob',
+  'bbbbbbbbb',
+  'bb.b.b.bb',
+  'bbbbbbbbb',
+  'bb.b.b.bb',
+  'bbbbbbbbb',
+  'bb.....bb',
+  'bbbbbbbbb',
+];
+function radioIcon() {
+  const groups={b:'',o:''},w=RADIO_ICON[0].length,h=RADIO_ICON.length;
+  RADIO_ICON.forEach((row,y)=>{for(let x=0;x<row.length;){const c=row[x];let n=1;while(row[x+n]===c)n++;if(c!=='.')groups[c]+=`<rect x="${x}" y="${y}" width="${n}" height="1"/>`;x+=n;}});
+  return `<svg class="d-icon" viewBox="0 0 ${w} ${h}" aria-hidden="true" shape-rendering="crispEdges">${Object.entries(groups).map(([c,r])=>`<g class="d-icon-${c}">${r}</g>`).join('')}</svg>`;
+}
+
 export function createRadio() {
   // spotlight: one hole with a huge shadow + 4 blockers so only the hole is clickable
   const shade=el('div','d-shade');shade.hidden=true;
@@ -17,7 +43,7 @@ export function createRadio() {
 
   const box=el('section','d-radio');box.hidden=true;
   box.setAttribute('role','dialog');box.setAttribute('aria-label','본부 무전');
-  box.innerHTML=`<span class="d-label">[본부]</span><span class="d-step"></span>
+  box.innerHTML=`${radioIcon()}<span class="d-label">[본부]</span><span class="d-step"></span>
     <p class="d-text" aria-live="polite"></p><span class="d-more" aria-hidden="true">▼</span>
     <button type="button" class="d-skip">건너뛰기</button>`;
   document.body.append(shade,box);
@@ -54,6 +80,11 @@ export function createRadio() {
       typing=finish;textEl.textContent='';
       timer=setInterval(()=>{i++;textEl.textContent=text.slice(0,i);if(i>=text.length)finish();},speed);
     });
+  }
+  // 지금 떠 있는 문장을 그대로 두고 ▼를 띄워 클릭을 기다린다 (타이핑 중이면 먼저 다 보여준다)
+  function hold() {
+    typing?.();
+    return new Promise(resolve=>{moreEl.hidden=false;waitClick=resolve;});
   }
   // short message that closes by itself (승진)
   // 알림이 떠 있는 동안 새 알림이 오면 새 알림이 이어받는다 (앞 알림의 남은 문장·닫기 타이머는 멈춤)
@@ -96,5 +127,5 @@ export function createRadio() {
     blockers.forEach((b,i)=>{const [l,t,bw,bh]=boxes[i];
       Object.assign(b.style,{left:l+'px',top:t+'px',width:Math.max(0,bw)+'px',height:Math.max(0,bh)+'px'});});
   }
-  return {open,close,line,notice,spot,tick,setStep,isBusy,isOpen};
+  return {open,close,line,hold,notice,spot,tick,setStep,isBusy,isOpen};
 }
