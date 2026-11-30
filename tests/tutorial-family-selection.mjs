@@ -25,9 +25,11 @@ for(const [count,auto] of [[3,true],[1,false]]) {
   const journey=createJourney({wiki:{search:async q=>q,describe:async()=>''},
     onStart:()=>emit('journeyStart'),onFinish:()=>emit('journeyEnd'),
     onChange(){},onFocus(){},onArrive:()=>emit('arrive'),onMessage(){}});
-  let selected=false,finished=false,closed=false;
+  let selected=false,finished=false,closed=false,heldAfterArrival=false;
   const lines=[];
   const radio={open(){},close(){closed=true;},spot(){},setStep(){},
+    // 「이렇게 가족을 따라가면…」은 도착한 뒤 ▼ 클릭을 기다린다 (바로 넘어가지 않는다)
+    hold(){if(lines.at(-1)?.startsWith('이렇게 가족을 따라가면')&&state.here===nodeCell(state.nodes[state.trip.at(-1)]))heldAfterArrival=true;return Promise.resolve();},
     line(text,options={}) {
       lines.push(text);
       if(text.startsWith('관심사를 입력하라.'))setImmediate(()=>journey.run('고양이','ko'));
@@ -48,9 +50,13 @@ for(const [count,auto] of [[3,true],[1,false]]) {
     await Promise.race([tutorial.start(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('family choice stalled the tutorial')),4000);})]);
   } finally {clearTimeout(timeout);}
   assert.equal(selected,true);
+  assert.equal(heldAfterArrival,true,'the follow-the-family line waits for a click after arrival');
   assert.equal(state.trip.length,2,'the selected family extends the journey');
   assert.equal(finished,true);assert.equal(closed,true);
   assert.equal(tutorial.isRunning(),false);assert.equal(progress().tutorial,true);
   assert.ok(lines.includes('훈련 종료. 계급: 견습 우주인.'));
+  const end=lines.indexOf('훈련 종료. 계급: 견습 우주인.');
+  assert.ok(lines[end-1].startsWith('클릭하면 이동한다.'),'controls are explained right before the training ends');
+  assert.equal(lines.filter(l=>l.startsWith('클릭하면 이동한다.')).length,1,'controls are explained once');
 }
 console.log('PASS: immediate family selection during instructions completes tutorial, with three/one choices and automatic/manual arrival.');

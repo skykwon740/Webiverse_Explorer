@@ -3,7 +3,7 @@
   #found { display:flex; gap:10px; align-items:center; color:var(--ui); }
   #meter { flex:1; height:14px; border:2px solid var(--ui); }
   #meter i { display:block; height:100%; background:var(--ui); }
-  #side { position:fixed; top:44px; right:0; bottom:0; width:max(240px, 26vw); max-width:50vw; z-index:1;
+  #side { position:fixed; top:var(--top-h,44px); right:0; bottom:0; width:max(240px, 26vw); max-width:50vw; z-index:1;
     display:flex; flex-direction:column; background:var(--bg); border-left:2px solid var(--ui); }
   #routeBox { flex:1; min-height:0; overflow:auto; padding:16px 12px; }
   #routeBox:has(#chain:empty) { visibility:hidden; }
@@ -18,8 +18,11 @@
   #chain li p { margin-top:3px; color:#9aa7ae; font-family:'Galmuri11',monospace; font-size:12px; line-height:1.4; }
   #chain li.here span,#chain li.in span { color:var(--route-color); }
   #chain li.drawing { opacity:.6; }
-  #hint { padding:12px; border-top:2px solid var(--ui); color:var(--fg); line-height:1.9; }
+  #hint { position:fixed; left:12px; bottom:12px; z-index:2; color:var(--fg); line-height:1.9; pointer-events:none;
+    text-shadow:1px 1px 0 var(--bg); }
   #hint span { display:block; }
+  #hint kbd { text-shadow:none; }   /* 하늘색 키 칸 안 글자는 그림자 없이 (겹쳐 보이지 않게) */
+  body.results-open #hint { display:none; }
   kbd { font:inherit; color:var(--bg); background:var(--ui); padding:1px 5px; margin-right:4px; }
   #bar { display:flex; gap:6px; }
 

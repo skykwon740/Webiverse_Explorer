@@ -105,7 +105,6 @@ export function createTutorial({radio,onFinish}) {
       radio.spot(around(()=>[screen(first)],HOOKS.window));
       const infoLine='도착하면 정보창이 뜬다. 닫은 뒤에는 외계인을 클릭하면 다시 뜬다.';
       await guard(radio.line(infoLine));
-      await guard(radio.line('클릭하면 이동한다. 드래그하면 행성이 돌아가고, 휠을 굴리면 확대하거나 축소할 수 있다.'));
       if(!visible(HOOKS.story)){radio.line(infoLine,{click:false});await until(()=>visible(HOOKS.story));}
 
       // 4/4 가족 추적
@@ -131,15 +130,28 @@ export function createTutorial({radio,onFinish}) {
       // 새 외계인이 놓였다. 자동 이동이 켜져 있으면 캐릭터가 걸어가고(카메라는 따라간다), 꺼져 있으면 클릭해서 찾아간다
       await guard(radio.line('추적 경로 확보.',{click:false}));
       const auto=Boolean($(HOOKS.autoMove)?.checked);
-      radio.spot(around(()=>[screen(second),walkerPoint()]));
-      await guard(radio.line(`이렇게 가족을 따라가면 행성 곳곳의 외계인을 만날 수 있다. ${auto?'자동 이동이 켜져 있어 캐릭터가 알아서 걸어간다.':'새 외계인을 클릭해 찾아가라.'}`,{click:false}));
-      await approach(second);
-      await sleep(800);
+      // 걷는 동안 카메라가 캐릭터를 따라가 새 외계인이 화면 밖으로 나가기 쉽다. 그래서
+      //  자동 이동: 누를 것이 없으니 밝힌 상자 없이 화면 전체를 그대로 보여 준다
+      //  수동 이동: 새 외계인을 화면 가운데로 옮기고 그 외계인만 밝혀 클릭할 곳을 알려 준다
+      if(auto)radio.spot('clear');
+      else {
+        focusCamera({lat:second.lat,lon:second.lon},'lock');
+        radio.spot(around(()=>[screen(second)]));
+      }
+      const said=radio.line(`이렇게 가족을 따라가면 행성 곳곳의 외계인을 만날 수 있다. ${auto?'자동 이동이 켜져 있어 캐릭터가 알아서 걸어간다.':'새 외계인을 클릭해 찾아가라.'}`,{click:false});
+      // 도착할 때까지 문장을 그대로 두고, 도착한 뒤 ▼를 눌러야 다음으로 넘어간다 (예전엔 0.8초 만에 넘어갔다)
+      const there=()=>state.here===nodeCell(second)&&state.walkPath.length===0;
+      if(!there())await guard(once('arrive',there));
+      await guard(said);
+      radio.spot('clear');
+      await guard(radio.hold());
       break;
     }
 
     // 종료
     radio.setStep('');radio.spot(false);
+    // 조작 안내는 가족을 따라 한 번 걸어 본 뒤, 훈련 종료 직전에 (사용자 요청 11/30)
+    await guard(radio.line('클릭하면 이동한다. 드래그하면 행성이 돌아가고, 휠을 굴리면 확대하거나 축소할 수 있다.'));
     await guard(radio.line('훈련 종료. 계급: 견습 우주인.'));
     await guard(radio.line('외계인을 많이 만날수록 계급이 오른다. 다양한 외계인과 접촉하도록.'));
     await guard(radio.line('계급은 만난 외계인 수로 정해진다. 같은 외계인은 한 번만 센다. 현재 계급은 화면 위쪽 게이지에서 확인하라.'));

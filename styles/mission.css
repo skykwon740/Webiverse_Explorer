@@ -14,9 +14,8 @@
   background:var(--bg);border:2px solid var(--ui);box-shadow:4px 4px 0 #0b0b10, inset 0 0 0 2px #22222b;}
 .d-radio::before {content:'';position:absolute;left:14px;top:14px;width:56px;height:56px;
   background:repeating-linear-gradient(0deg,#22222b 0 2px,transparent 2px 4px),#1d2a30;border:2px solid var(--ui);}
-.d-radio::after {content:'';position:absolute;left:30px;top:30px;width:24px;height:24px;background:var(--ui);
-  clip-path:polygon(0 40%,30% 40%,30% 0,70% 0,70% 40%,100% 40%,100% 60%,70% 60%,70% 100%,30% 100%,30% 60%,0 60%);
-  animation:d-blink 1.2s steps(2) infinite;}
+.d-icon {position:absolute;left:30px;top:18px;width:27px;height:51px;}   /* 9×17 픽셀을 3배로. 칸(테두리 안 56px, 14+2px부터) 가운데 */
+.d-icon-b {fill:var(--ui);} .d-icon-o {fill:var(--node);animation:d-blink 1.2s steps(2) infinite;}
 @keyframes d-blink {50%{opacity:.35;}}
 .d-label {color:var(--node);margin-right:8px;}
 .d-step {position:absolute;right:12px;top:10px;color:var(--ui);font-family:'Galmuri11',monospace;font-size:12px;}
@@ -27,7 +26,7 @@
   font-family:'Galmuri11',monospace;font-size:12px;text-decoration:underline;}
 .d-skip:hover {background:none;color:var(--fg);}
 .d-radio.d-notice {cursor:default;min-height:88px;padding-bottom:16px;}
-@media(max-width:600px){.d-radio {padding-left:16px;}.d-radio::before,.d-radio::after {display:none;}.d-skip {left:16px;}}
+@media(max-width:600px){.d-radio {padding-left:16px;}.d-radio::before,.d-icon {display:none;}.d-skip {left:16px;}}
 
 /* side panel tools */
 .d-tools {display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 12px;border-top:2px solid var(--ui);}
@@ -40,80 +39,103 @@
 /* Final planet view */
 body.results-open #top,body.results-open #side,body.results-open #follow,body.results-open #resultActions,body.results-open #viewer,
 body.results-open #labels,body.results-open .d-radio,body.results-open .d-wanderer {display:none!important;}
-.f-results {position:fixed;inset:0;z-index:50;pointer-events:none;color:#eef2ff;}
+/* 탐험 결과: 행성계 홈·탐험 화면과 같은 색·테두리를 쓴다
+   (--bg 바탕, --ui 2px 테두리, --fg 글자, #9aa7ae 보조 글자, 하늘색 제목 칩, 하늘색 테두리 버튼 + 꽉 찬 하늘색 주 버튼, 빛 번짐 없음) */
+.f-results {position:fixed;inset:0;z-index:50;pointer-events:none;color:var(--fg);}
 .f-results[hidden] {display:none;}
-.f-results::before,.f-results::after {content:'';position:absolute;inset:0;pointer-events:none;background-repeat:repeat;}
-.f-results::before {z-index:0;opacity:.48;background-image:radial-gradient(1px 1px at 18px 26px,#fff 99%,transparent),radial-gradient(1px 1px at 83px 117px,#dbe8ff 99%,transparent),radial-gradient(1.5px 1.5px at 149px 64px,#fff 99%,transparent),radial-gradient(1px 1px at 203px 178px,#dbe8ff 99%,transparent);background-size:229px 211px;animation:f-star-twinkle 2.8s steps(2,end) infinite;}
-.f-results::after {z-index:0;opacity:.24;background-image:radial-gradient(1px 1px at 44px 72px,#fff 99%,transparent),radial-gradient(1px 1px at 119px 21px,#dbe8ff 99%,transparent),radial-gradient(1.5px 1.5px at 181px 151px,#fff 99%,transparent);background-size:197px 183px;animation:f-star-twinkle 4.1s steps(2,end) infinite reverse;}
-@keyframes f-star-twinkle {50%{opacity:.08;}}
+/* 결과 화면 배경 별: 행성계 홈과 같은 별밭(src/ui/stars.js). body 맨 앞에 있어 같은 층의 지구본 canvas가 그 위에 그려진다 */
+.result-stars {position:fixed;inset:0;z-index:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;cursor:default;display:none;}
+body.results-open .result-stars {display:block;}
 .f-heading {position:absolute;left:24px;top:18px;display:flex;align-items:center;gap:20px;pointer-events:none;}
-.f-heading > div {max-width:min(500px,calc(100vw - 48px));}
-.f-heading small {color:#9fb8df;letter-spacing:2px;font:11px 'Galmuri11',monospace;}
-.f-heading h1 {font-size:26px;color:#fff;margin:4px 0;}
-.f-heading p {color:#9aa7c5;font-size:13px;}
-.f-heading .f-instructions {margin:8px 0 0;color:#c4d2ee;font:12px/1.65 'Galmuri11',monospace;max-width:460px;}
-.f-actions button,.f-download {background:#192641;border:2px solid #778eb5;color:#f4f6ff;padding:8px 6px;}
-.f-actions button {width:clamp(100px,12vw,138px);font-size:12px;line-height:1.4;}
-.f-actions button:hover,.f-download:hover {background:#304769;border-color:#bfd5ff;}
-.f-route-panel {display:none;position:absolute;right:18px;top:120px;bottom:102px;width:min(340px,33vw);min-width:245px;overflow:auto;padding:16px 16px 12px;background:rgba(11,17,34,.94);border:2px solid #52688f;box-shadow:0 8px 32px #050914b8;pointer-events:auto;flex-direction:column;}
-.f-results.has-route .f-route-panel {display:block;}
+.f-heading > div {max-width:min(500px,calc(100vw - 48px));display:grid;justify-items:start;gap:6px;}
+.f-heading small {color:#9aa7ae;letter-spacing:.2em;font:12px 'Galmuri11',monospace;}
+/* 제목 칩: 행성계 홈의 '행성계' 제목과 같은 모양 */
+.f-heading h1 {font:inherit;font-size:18px;letter-spacing:.2em;color:var(--bg);background:var(--ui);padding:2px 10px;margin:0;}
+.f-heading p {color:var(--ui);font-size:14px;}
+.f-heading .f-instructions {margin:0;color:#9aa7ae;font:12px/1.6 'Galmuri11',monospace;max-width:460px;}
+/* 버튼: 기본 버튼(하늘색 테두리·글자). 주 버튼(탐험 카드 저장)만 꽉 찬 하늘색 */
+.f-actions button,.f-return-planet,.f-exit {background:var(--bg);border:2px solid var(--ui);color:var(--ui);padding:8px 10px;}
+.f-actions button:hover,.f-return-planet:hover,.f-exit:hover {background:#22222b;border-color:var(--ui);}
+.f-actions button {width:clamp(110px,12vw,150px);font-size:13px;line-height:1.4;}
+.f-actions .f-save {background:var(--ui)!important;border-color:var(--ui)!important;color:var(--bg)!important;}
+/* 저장 창의 '탐험 카드 다운로드'는 주황(--node)으로 눈에 띄게 */
+.f-create {background:var(--node)!important;border-color:var(--node)!important;color:var(--bg)!important;}
+.f-actions .f-save:hover,.f-create:hover {background:var(--fg)!important;border-color:var(--fg)!important;}
+.f-route-panel {display:none;position:absolute;right:18px;top:120px;bottom:102px;width:min(340px,33vw);min-width:245px;overflow:auto;padding:16px 12px 12px;background:var(--bg);border:2px solid var(--ui);pointer-events:auto;flex-direction:column;}
 .f-results.has-route .f-route-panel {display:flex;}
-.f-route-panel h2 {font-size:17px;margin-bottom:12px;color:#dce8ff;}
-.f-route-empty {color:#9ba9c4;font:12px/1.7 'Galmuri11',monospace;}
-.f-route-chip {display:flex;align-items:center;gap:9px;width:100%;text-align:left;color:#fff;background:#18233a;border:1px solid var(--route-color);padding:8px 10px;margin-bottom:14px;flex:none;font:12px/1.5 'Galmuri11',monospace;}
+/* 패널 제목 칩: 탐험 화면 오른쪽 패널의 '탐험 경로'와 같은 모양 */
+.f-route-panel h2 {align-self:flex-start;font:inherit;color:var(--bg);background:var(--ui);padding:1px 5px;margin-bottom:12px;}
+.f-route-empty {color:#9aa7ae;font:12px/1.7 'Galmuri11',monospace;}
+.f-route-chip {display:flex;align-items:center;gap:9px;width:100%;text-align:left;color:var(--fg);background:var(--bg);border:2px solid var(--route-color);padding:8px 10px;margin-bottom:14px;flex:none;font:12px/1.5 'Galmuri11',monospace;}
 .f-route-chip b {color:var(--route-color);font-weight:bold;}
-.f-route-chip i {width:14px;height:14px;background:var(--route-color);box-shadow:0 0 12px var(--route-color);}
+.f-route-chip i {width:12px;height:12px;background:var(--route-color);}
 .f-route-list {min-height:0;flex:1;overflow:auto;}
 .f-route-list ol {list-style:none;border-left:2px solid var(--route-color);margin-left:7px;}
-.f-route-list li {position:relative;display:grid;grid-template-columns:24px 1fr auto;gap:9px;align-items:start;padding:7px 4px 17px 10px;transition:background .15s,border-color .15s;}
-.f-route-list li.selected {background:#ffffff14;outline:1px solid var(--route-color);}
-.f-route-list li::before {content:'';position:absolute;width:8px;height:8px;left:-5px;top:5px;background:var(--route-color);border-radius:50%;box-shadow:0 0 8px var(--route-color);}
-.f-step {color:#94a3c0;font:12px 'Galmuri11',monospace;}
-.f-word {display:grid;justify-items:start;gap:2px;border:0;background:transparent;color:#fff;padding:0;text-align:left;cursor:pointer;}
+.f-route-list li {position:relative;display:grid;grid-template-columns:24px 1fr auto;gap:9px;align-items:start;padding:7px 4px 14px 10px;}
+.f-route-list li.selected {background:#22222b;outline:2px solid var(--route-color);outline-offset:-2px;}
+.f-route-list li::before {content:'';position:absolute;width:8px;height:8px;left:-5px;top:9px;background:var(--route-color);}
+.f-step {color:#9aa7ae;font:12px 'Galmuri11',monospace;}
+.f-word {display:grid;justify-items:start;gap:2px;border:0;background:transparent;color:var(--fg);padding:0;text-align:left;cursor:pointer;}
 .f-word-title {display:flex;align-items:center;gap:5px;}
-.f-word:hover {background:transparent;color:#fff;filter:brightness(1.35);}
-.f-word b {display:block;overflow-wrap:anywhere;color:#fff;}
-.f-word.selected b {color:var(--route-color);text-shadow:0 0 10px var(--route-color);}
-.f-word small {color:#8798b8;font:11px 'Galmuri11',monospace;}
+.f-word:hover {background:transparent;}
+.f-word:hover b {color:var(--ui);}
+.f-word b {display:block;overflow-wrap:anywhere;color:var(--fg);font-weight:normal;}
+.f-word.selected b {color:var(--route-color);}
+.f-word small {color:#9aa7ae;font:11px 'Galmuri11',monospace;}
 .f-marks {display:flex;gap:7px;align-items:center;}
-.f-heart {color:#f27cae;font-size:13px;text-shadow:none;line-height:1;}
-.f-note {position:relative;border:0;padding:0;background:transparent;color:#ffe04f;font-size:19px;text-shadow:0 0 7px #ffcf38,0 0 14px #ffcf38;cursor:pointer;}
-.f-note-tooltip {position:fixed;z-index:100;pointer-events:none;padding:5px 8px;background:#111a30;border:1px solid #8297bc;color:#fff;white-space:nowrap;font:11px 'Galmuri11',monospace;box-shadow:0 4px 12px #0009;}
+.f-heart {color:#ffafbb;font-size:13px;text-shadow:none;line-height:1;}
+.f-note {position:relative;border:0;padding:0;background:transparent;color:var(--node);font-size:17px;cursor:pointer;}
+.f-note:hover {background:transparent;color:var(--fg);}
+.f-note-tooltip {position:fixed;z-index:100;pointer-events:none;padding:4px 8px;background:var(--bg);border:2px solid var(--ui);color:var(--fg);white-space:nowrap;font:11px 'Galmuri11',monospace;}
 .f-note-tooltip[hidden] {display:none;}
-.f-note-text {grid-column:2/-1;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;background:#242d43;color:#fff0a6;font:12px/1.6 'Galmuri11',monospace;}
-.f-return-planet {align-self:flex-end;flex:none;margin-top:10px;background:#192641;border:2px solid #778eb5;color:#f4f6ff;padding:8px 10px;font:12px 'Galmuri11',monospace;}
-.f-return-planet:hover {background:#304769;border-color:#bfd5ff;}
-.f-exit {position:absolute;right:18px;bottom:18px;z-index:2;pointer-events:auto;background:#9e2738;border:2px solid #ff8a95;color:#fff;padding:9px 20px;font:14px 'Galmuri11',monospace;box-shadow:0 0 12px #9e273866;}
-.f-exit:hover {background:#c9364b;border-color:#ffd0d4;}
+.f-note-text {grid-column:2/-1;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;background:#22222b;border-left:2px solid var(--node);color:var(--fg);font:12px/1.6 'Galmuri11',monospace;}
+.f-return-planet {align-self:flex-end;flex:none;margin-top:10px;font:12px 'Galmuri11',monospace;}
+.f-exit {position:absolute;right:18px;bottom:18px;z-index:2;pointer-events:auto;font-size:14px;padding:8px 18px;}
+/* '행성계'(결과 화면 나가기)는 주황(--node)으로 채운 버튼 */
+.f-exit {background:var(--node);border-color:var(--node);color:var(--bg);}
+.f-exit:hover {background:var(--fg);border-color:var(--fg);}
 .f-actions {position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 24px);pointer-events:auto;}
 .f-results.has-route .f-actions {left:30%;}
-.f-stats div:last-child b {font-size:16px;}
-.f-stats em {float:right;color:#ffd966;font:11px 'Galmuri11',monospace;font-style:normal;}
-.f-results.has-route .f-route-panel {animation:f-panel-in .3s ease-out both;}
+/* 통계 칸: 행성계 홈의 행성 칸처럼 하늘색 테두리 + 보조 글자 이름 + 크림색 값 */
+.f-stats {position:absolute;right:24px;top:50%;transform:translateY(-50%);display:grid;gap:10px;width:min(230px,19vw);color:#9aa7ae;font:16px 'Galmuri11',monospace;}
+.f-stats div {display:grid;gap:4px;border:2px solid var(--ui);padding:10px 12px;background:#16161ce6;}
+.f-stats small {color:#9aa7ae;font-size:12px;}
+.f-stats b {color:var(--fg);font-size:20px;font-weight:normal;}
+.f-stats div:last-child b {font-size:16px;color:var(--ui);}
+.f-stats em {float:right;color:#9aa7ae;font:11px 'Galmuri11',monospace;font-style:normal;}
+.f-results.has-route .f-stats {right:calc(min(340px,33vw) + 18px);}
+.f-results.has-route .f-route-panel {animation:f-panel-in .3s steps(4) both;}
 @keyframes f-panel-in {from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:1199px){.f-results.has-route .f-actions {left:24%;}}
-.f-stats {position:absolute;right:24px;top:50%;transform:translateY(-50%);display:grid;gap:10px;width:min(230px,19vw);color:#aab7d1;font:18px 'Galmuri11',monospace;}
-.f-stats div {display:grid;gap:4px;border:1px solid #536686;padding:12px 14px;background:#111a2de8;}
-.f-stats small {color:#9ba9c4;font-size:13px;}
-.f-stats b {color:#fff;font-size:21px;}
-.f-results.has-route .f-stats {right:calc(min(340px,33vw) + 18px);}
-.f-actions .f-save {background:#d3ae50;border-color:#ffe9a1;color:#201b13;font-weight:bold;}
-.f-save-modal {position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(4,7,17,.79);pointer-events:auto;}
+.f-save-modal {position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:20px;background:rgba(22,22,28,.86);pointer-events:auto;}
 .f-save-modal[hidden] {display:none;}
-.f-save-box {position:relative;width:min(600px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#111a30;border:2px solid #8098c3;padding:24px;box-shadow:0 0 36px #9dbfff66;text-align:center;}
-.f-save-box h2 {margin:0 28px 10px;color:#fff;font-size:20px;}
-.f-save-box p {color:#b6c3dc;font:13px/1.6 'Galmuri11',monospace;margin-bottom:14px;}
-.f-save-box label {display:block;text-align:left;margin:0 auto 5px;width:min(380px,100%);color:#9fb8df;font:12px 'Galmuri11',monospace;}
-.f-save-box input {display:block;width:min(380px,100%);margin:0 auto 14px;background:#080e1f;color:#fff;border:2px solid #5a7199;padding:10px;font:inherit;font-size:16px;}
-.f-create {background:#d3ae50!important;color:#201b13!important;border-color:#ffe9a1!important;padding:10px 16px;}
-.f-modal-close {position:absolute;right:12px;top:10px;border:0;background:transparent;color:#d7e4ff;font-size:26px;}
-.f-preview {width:min(620px,100%);}
-.f-preview-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;max-height:65vh;overflow:auto;}
-.f-preview-cards figure {margin:0;min-width:0;}
-.f-preview-cards img {display:block;width:100%;max-height:52vh;object-fit:contain;margin:0 auto 8px;border:1px solid #52688f;}
-.f-download {display:inline-block;text-decoration:none;font:13px 'Galmuri11',monospace;pointer-events:auto;}
+.f-save-box {position:relative;width:min(600px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--bg);border:2px solid var(--ui);padding:24px;text-align:center;}
+.f-save-box h2 {display:inline-block;margin:0 28px 12px;font:inherit;font-size:16px;color:var(--bg);background:var(--ui);padding:2px 10px;}
+.f-save-box p {color:#9aa7ae;font:13px/1.6 'Galmuri11',monospace;margin-bottom:14px;}
+.f-save-box label {display:block;text-align:left;margin:0 auto 5px;width:min(380px,100%);color:#9aa7ae;font:12px 'Galmuri11',monospace;}
+.f-save-box input {display:block;width:min(380px,100%);margin:0 auto 14px;background:var(--bg);color:var(--fg);border:2px solid var(--ui);padding:10px;font:inherit;font-size:16px;}
+.f-save-box input:focus {background:#22222b;}
+.f-create {padding:10px 16px;}
+/* 저장 창: 왼쪽 큰 카드 미리보기 + 오른쪽 이름·다운로드 */
+.f-save-split {width:min(920px,100%);display:grid;grid-template-columns:auto minmax(240px,1fr);gap:24px;align-items:center;text-align:left;}
+.f-card-preview {margin:0;display:grid;justify-items:center;gap:8px;}
+.f-card-preview img {display:block;height:min(72vh,640px);aspect-ratio:800/1120;width:auto;max-width:100%;border:2px solid var(--dim);image-rendering:auto;}
+.f-card-preview figcaption {display:flex;align-items:center;gap:10px;color:#9aa7ae;font:12px 'Galmuri11',monospace;}
+.f-card-preview figcaption[hidden] {display:none;}
+.f-card-preview figcaption button {padding:2px 8px;}
+.f-save-side {display:grid;justify-items:start;gap:4px;}
+.f-save-split .f-save-side h2 {margin:0 0 8px;}
+.f-save-split .f-save-side p {margin-bottom:12px;}
+.f-save-split .f-save-side label,.f-save-split .f-save-side input {width:100%;margin-left:0;margin-right:0;}
+.f-card-count {margin:12px 0 0!important;font-size:12px!important;}
+@media(max-width:760px){
+  .f-save-split {grid-template-columns:1fr;gap:14px;padding-top:44px;}   /* 닫기 × 가 카드 위에 겹치지 않게 */
+  .f-card-preview img {height:min(46vh,420px);}
+}
+.f-modal-close {position:absolute;right:12px;top:10px;border:0;background:transparent;color:var(--ui);font-size:26px;padding:0 6px;line-height:1;}
+.f-modal-close:hover {background:transparent;color:var(--fg);}
 @media(max-width:760px) {
-  .f-heading {left:12px;top:10px;gap:8px;}.f-heading > div {max-width:calc(100vw - 24px);}.f-heading h1 {font-size:20px;}.f-heading .f-instructions {font-size:11px;max-width:360px;}
+  .f-heading {left:12px;top:10px;gap:8px;}.f-heading > div {max-width:calc(100vw - 24px);}.f-heading h1 {font-size:16px;}.f-heading .f-instructions {font-size:11px;max-width:360px;}
   .f-route-panel {right:8px;top:auto;bottom:82px;width:min(300px,48vw);min-width:205px;max-height:45vh;padding:10px;}
   .f-exit {right:8px;bottom:8px;padding:8px 12px;font-size:11px;}
   .f-actions {left:50%;bottom:8px;gap:6px;width:min(220px,44vw);}.f-results.has-route .f-actions {left:24%;}.f-actions button {width:100%;padding:7px;font-size:11px;}
@@ -199,18 +221,32 @@ body.results-open #labels,body.results-open .d-radio,body.results-open .d-wander
 .d-briefing .d-ladder li {padding-block:2px;}
 .d-briefing .d-continue {position:sticky;bottom:0;box-shadow:0 -10px 0 var(--bg);}
 
-/* top bar: found-alien gauge (rank-colored segments) + collection button */
+/* top bar: found-alien gauge (rank stepper) + collection button */
 #top {display:flex;gap:12px;align-items:center;}
 #found {flex:1;min-width:0;gap:8px;}
 #foundLabel,#foundNum {white-space:nowrap;}
 #foundNum {font-weight:normal;color:var(--fg);}
-#foundRank {color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;white-space:nowrap;}
+#foundRank {color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;white-space:nowrap;font-weight:normal;}
 #meter {display:flex;min-width:60px;padding:0;gap:0;}
-#meter .seg {display:block;flex-basis:0;min-width:0;border-left:2px solid var(--ui);background:transparent;}
-#meter .seg:first-child {border-left:0;}
-#meter .seg i {display:block;height:100%;width:0;background:var(--c);}
+/* 단계 표시: 선 위 동그라미(계급이 바뀌는 지점) + 그 아래 계급 이름 */
+#meter.stepper {position:relative;display:block;height:32px;border:0;margin:0 8px;}
+#meter .step-track {position:absolute;top:6px;height:2px;background:var(--dim);}
+#meter .step-track i {display:block;height:100%;width:0;background:var(--ui);}
+#meter .step {position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;}   /* 이름은 선·원에서 떨어져 아래에 */
+/* 양 끝 이름은 바깥으로 넘치지 않게 안쪽으로 정렬 (동그라미는 그대로 끝점에) */
+#meter .step.first {transform:translateX(-7px);align-items:flex-start;}
+#meter .step.last {transform:translateX(calc(-100% + 7px));align-items:flex-end;}
+#meter .step-dot {display:flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;
+  border:2px solid var(--dim);background:var(--bg);color:var(--dim);font-family:'Galmuri11',monospace;font-size:9px;font-weight:normal;line-height:1;}
+#meter .step-name {font-family:'Galmuri11',monospace;font-size:10px;line-height:1;white-space:nowrap;color:#6b7b84;}
+#meter .step[data-state="done"] .step-dot {background:var(--ui);border-color:var(--ui);color:var(--bg);}
+#meter .step[data-state="done"] .step-name {color:#9aa7ae;}
+#meter .step[data-state="now"] .step-dot {background:var(--ui);border-color:var(--ui);color:var(--bg);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ui);}
+#meter .step[data-state="now"] .step-name {color:var(--fg);}
 .c-open {flex:none;font-size:12px;padding:2px 8px;white-space:nowrap;}
-@media(max-width:600px){#top {gap:8px;padding:12px 10px;}#found {gap:6px;font-size:13px;}#foundRank {display:none;}}
+@media(max-width:600px){#top {gap:8px;padding:12px 10px;}#found {gap:6px;font-size:13px;}#foundRank {display:none;}
+  /* 좁은 화면: 이름이 겹치지 않게 지금 계급 이름만 */
+  #meter .step:not([data-state="now"]) .step-name {display:none;}}
 
 /* collection dialog */
 .c-box .journey-group {margin-bottom:14px;}

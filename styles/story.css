@@ -15,10 +15,11 @@
 
 /* 관심 표시(하트)와 항상 보이는 메모 칸 */
 .interest {display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:start;}
-#heart {width:44px;height:44px;padding:0;font-size:20px;line-height:1;}
+#heart {width:44px;height:44px;padding:5px 0 0;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;}   /* 하트 글꼴이 2.5px 위로 그려져서 그만큼 내린다 */
 #heart[aria-pressed="true"] {color:#ffafbb;border-color:#ffafbb;}
 .memo-box {display:grid;gap:2px;}
-.memo-box label {font-size:12px;color:#9aa7ae;}
+/* 메모 제목은 칸 안 보기 글자(placeholder)로. label은 화면 읽기 프로그램용으로만 남긴다 */
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 #memoText {display:block;width:100%;min-height:44px;resize:vertical;font:inherit;font-size:12px;line-height:1.5;color:var(--fg);
   background:var(--bg);border:2px solid var(--dim);padding:6px;}
 #memoText:focus {border-color:var(--ui);}
