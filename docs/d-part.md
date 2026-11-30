@@ -87,5 +87,5 @@ node tests/mission.mjs
 | 8 | [훈련 다시 받기] → [튜토리얼 다시 보기] | `ending.js` |
 | 9 | 결과 화면 [행성계] 위에 깜빡이는 안내 | `ending.js`, `mission.css` |
 | 10 | [행성계]를 누르면 바로 "이동 중" 표시 | `ending.js`, `mission.css` |
-| 11 | 행성계 행성이 천천히 돔 (땅 무늬) · 4·5번 행성 추가 | `home.js`, `planets.js`, `home.css` |
-| 12 | 행성마다 외계인 색·머리 장식이 다름 (2 더듬이 · 3 뿔 · 4 볏 · 5 고리) | `world/alien-looks.js`, `renderer.js`, `planets.js` |
+| 11 | 행성계 행성이 천천히 돔 (땅 무늬) · 마지막 행성에서 '행성의 지배자'가 되면 **[+ 새 행성]**으로 행성을 끝없이 추가 (4번부터 땅 색·외계인 생김새 자동) | `home.js`, `planets.js`, `home.css` |
+| 12 | 행성마다 외계인 색·머리 장식이 다름 (2 더듬이 · 3 뿔 · 4번부터 볏·고리·더듬이·뿔 돌아가며 + 색 자동) | `world/alien-looks.js`, `renderer.js`, `planets.js` |

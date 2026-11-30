@@ -41,3 +41,13 @@
   .home-planet canvas {grid-row:1 / span 4;width:96px;height:96px;}
   .home-meter {width:100%;}
 }
+
+/* [+ 새 행성] 칸 (사용자 결정 2026-12-01) */
+.home-add {border-style:dashed;border-color:var(--dim);}
+.home-plus {display:grid;place-items:center;width:136px;height:136px;border:2px dashed var(--dim);border-radius:50%;
+  font:48px/1 'Galmuri11',monospace;color:var(--dim);}
+.home-add:not([aria-disabled]) {border-color:var(--ui);}
+.home-add:not([aria-disabled]) .home-plus {border-color:var(--ui);color:var(--ui);animation:home-plus 1.2s steps(2) infinite;}
+.home-add:not([aria-disabled]):hover .home-plus {background:#6fdcff22;}
+@keyframes home-plus {50%{box-shadow:0 0 0 4px #6fdcff33;}}
+@media(max-width:600px){.home-plus {width:96px;height:96px;font-size:36px;}}

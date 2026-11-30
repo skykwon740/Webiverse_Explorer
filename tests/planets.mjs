@@ -1,6 +1,6 @@
 // 행성계: 행성별 저장·계급, 튜토리얼은 하나, 잠금 해제(앞 행성 '행성의 지배자'), 홈화면 행성 무늬 읽기
 import assert from 'node:assert/strict';
-import {PLANETS,setPlanet,currentPlanet,nextPlanet,storageKey,isUnlocked,metOn,UNLOCK_NEED} from '../src/core/planets.js';
+import {PLANETS,setPlanet,currentPlanet,nextPlanet,storageKey,isUnlocked,metOn,UNLOCK_NEED,planetById,planetList,planetCount,canAddPlanet,addPlanet} from '../src/core/planets.js';
 import {state,load,save,beginJourney,addJourneyNode,completeJourney,stepTo,ROAD} from '../src/core/state.js';
 import {loadProgress,progress,markMet,setTutorialDone} from '../src/core/progress.js';
 import {loadInterests,saveInterest,getInterest} from '../src/core/interests.js';
@@ -12,14 +12,17 @@ const data=new Map();
 const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v))};
 globalThis.localStorage=storage;
 
-// 행성 5개(4·5번은 피드백 11/30-11로 추가), 1번은 예전 키를 그대로 쓴다 (이미 하던 탐험이 1번 행성)
-assert.deepEqual(PLANETS.map(p=>p.id),[1,2,3,4,5]);
-assert.equal(new Set(PLANETS.map(p=>p.alien.hue+p.alien.part)).size,PLANETS.length,'Each planet has its own alien look');
+// 기본 행성 3개, 1번은 예전 키를 그대로 쓴다 (이미 하던 탐험이 1번 행성). 4번부터는 [+ 새 행성]으로 더한다
+assert.deepEqual(PLANETS.map(p=>p.id),[1,2,3]);assert.equal(planetCount(storage),3);
+const many=Array.from({length:12},(_,i)=>planetById(i+1));
+assert.equal(new Set(many.map(p=>p.alien.hue+p.alien.part)).size,12,'Each planet has its own alien look');
+assert.equal(new Set(many.map(p=>p.ground.join())).size,12,'Each planet has its own ground colour');
+assert.deepEqual(planetById(7),planetById(7),'A made planet always looks the same');
+assert.ok(many.slice(3).every(p=>/^#[0-9a-f]{6}$/.test(p.ground[0])&&Math.abs(p.alien.hue)>=25));
 assert.equal(currentPlanet().id,1);
 assert.equal(storageKey('webglobe3'),'webglobe3');assert.equal(storageKey('umm.mission',2),'umm.mission@2');
 assert.equal(setPlanet(9),false);assert.equal(currentPlanet().id,1);
-assert.equal(nextPlanet(1).id,2);assert.equal(nextPlanet(3).id,4);assert.equal(nextPlanet(5),null);
-assert.equal(new Set(PLANETS.map(p=>p.ground.join())).size,PLANETS.length,'Each planet has its own ground colour');
+assert.equal(nextPlanet(1).id,2);assert.equal(nextPlanet(3),null,'No planet 4 until it is made');
 
 // 잠금: 1번은 늘 열림, 2번은 1번에서 행성의 지배자(최고 계급 필요 수)가 되면 열림, 3번은 2번 기준
 assert.equal(UNLOCK_NEED,RANKS.at(-1).need);assert.equal(UNLOCK_NEED,25);
@@ -31,6 +34,18 @@ markMet('단어'+(UNLOCK_NEED-1),'ko');
 assert.equal(metOn(storage,1),UNLOCK_NEED);assert.equal(isUnlocked(storage,2),true);assert.equal(isUnlocked(storage,3),false);
 data.set('umm.mission','{broken');assert.equal(metOn(storage,1),0);assert.equal(isUnlocked(storage,2),false,'A broken save unlocks nothing');
 data.delete('umm.mission');
+
+// [+ 새 행성]: 마지막 행성(지금 3번)에서 행성의 지배자가 되어야 만들 수 있고, 만들 때마다 하나씩 늘어난다
+assert.equal(canAddPlanet(storage),false);assert.equal(addPlanet(storage),null);
+data.set('umm.mission@3',JSON.stringify({met:Array.from({length:UNLOCK_NEED},(_,i)=>'ko:w'+i)}));
+assert.equal(canAddPlanet(storage),true);
+assert.equal(addPlanet(storage).id,4);assert.equal(planetCount(storage),4);assert.equal(planetList(storage).at(-1).name,'4번 행성');
+assert.equal(canAddPlanet(storage),false,'Planet 5 waits for planet 4');
+data.set('umm.mission@2',JSON.stringify({met:Array.from({length:UNLOCK_NEED},(_,i)=>'ko:w'+i)}));
+assert.equal(isUnlocked(storage,4),true);assert.equal(isUnlocked(storage,5),false);assert.equal(setPlanet(5),false);
+assert.equal(setPlanet(4),true);assert.equal(currentPlanet().alien.part,planetById(4).alien.part);setPlanet(1);
+data.set('umm.planets','{broken');assert.equal(planetCount(storage),3,'A broken count adds nothing');
+data.delete('umm.planets');data.delete('umm.mission@2');data.delete('umm.mission@3');
 
 // 진행도는 행성마다 따로, 튜토리얼 완료는 하나
 loadProgress(storage);markMet('농구','ko');setTutorialDone();
@@ -74,4 +89,4 @@ assert.equal(state.cells[next]>=ROAD,true);
 assert.equal(readPlanetMap(storage,1).paint.size,0);
 assert.equal(readPlanetMap(storage,3).paint.size,0,'No save → empty map');
 data.set('webglobe3@3','{broken');assert.equal(readPlanetMap(storage,3).here,-1);
-console.log('PASS: 5 planets (planet 1 keeps old saves), unlock at the previous planet\'s top rank, per-planet progress/interests/globe saves, one tutorial flag, home planet pattern read-only.');
+console.log('PASS: 3 planets + unlimited [+ new planet] (planet 1 keeps old saves), unlock at the previous planet\'s top rank, per-planet progress/interests/globe saves, one tutorial flag, home planet pattern read-only.');

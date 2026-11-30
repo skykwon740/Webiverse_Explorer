@@ -27,12 +27,13 @@ export function createMission({startJourney,onHome}) {
     const r=rankOf(progress().met);gauge.update();
     if(r.index!==lastRank)requestRedraw();   // 헬멧 색·따라다니는 작은 외계인이 계급을 따른다
     // 최고 계급이 되면 다음 행성이 열린다 (사용자 결정 2026-11-25). 안내 문장은 AI 초안 — 워딩 담당 확인
-    const unlocked=!r.next&&nextPlanet(currentPlanet().id);
+    const unlocked=!r.next&&nextPlanet(currentPlanet().id);   // 마지막 행성이면 null → 새 행성을 만들 수 있다고 알린다
     // 승진: 배너 + 효과음 + 따라오는 외계인 말풍선 (피드백 11/30-7). 튜토리얼 무전 창과 구별된다
     if(r.index>prev&&r.index>0&&!tutorial.isRunning())
       promotion.celebrate(r.rank,r.index,[
         r.next?`다음 계급 ${r.next.name}까지 외계인 ${r.left}명`:'최고 계급 달성! 탐험은 계속할 수 있다.',
-        unlocked?`${unlocked.name}이 열렸다. 탐험을 마치면 행성계에서 갈 수 있다.`:'']);
+        unlocked?`${unlocked.name}이 열렸다. 탐험을 마치면 행성계에서 갈 수 있다.`
+          :!r.next?'행성계에서 [+ 새 행성]으로 새 행성을 만들 수 있다.':'']);
     lastRank=r.index;
   }
   function meet(t,lang){if(markMet(t,lang))announce();}

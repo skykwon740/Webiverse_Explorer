@@ -1,7 +1,7 @@
 // 홈화면 = 행성계 (팀 결정: 홈화면 · 잠금된 새로운 행성 · 행성마다 진행도 · 행성계 마지막 페이지).
 // 처음 들어올 때와 탐험을 마친 뒤에 같은 화면을 본다. 행성에는 지금까지 걸어온 길이 무늬로 남는다.
 import {createStarfield} from './stars.js';
-import {PLANETS,isUnlocked,metOn} from '../core/planets.js';
+import {planetList,isUnlocked,metOn,canAddPlanet,addPlanet} from '../core/planets.js';
 import {readPlanetMap} from '../core/planet-map.js';
 import {RANKS,rankOf,gaugeSegments} from '../core/ranks.js';
 import {cellOf,cellVec,ll} from '../core/grid.js';
@@ -55,16 +55,17 @@ export function createHome({storage,onEnter}) {
     <div class="home-system"><span class="home-sun" aria-hidden="true"></span><ol class="home-planets"></ol></div>`;
   document.body.append(root);
   const list=root.querySelector('.home-planets'),spinning=[];
-  for(const planet of PLANETS) {
+  const planets=planetList(storage);
+  for(const planet of planets) {
     const open=isUnlocked(storage,planet.id),met=metOn(storage,planet.id),rank=rankOf(met).rank;
     const item=document.createElement('li'),button=document.createElement('button');
-    button.type='button';button.className='home-planet';
+    button.type='button';button.className='home-planet';button.dataset.id=String(planet.id);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;canvas.setAttribute('aria-hidden','true');
     button.append(canvas);
     // 잠금 조건에는 바로 앞 행성 이름을 표시한다.
     button.insertAdjacentHTML('beforeend',open
       ?`<b>${planet.name}</b><span class="home-rank">${rank.name}</span>${meter(met)}`
-      :`<b>${planet.name}</b><span class="home-lock">잠김</span><small>${PLANETS[PLANETS.indexOf(planet)-1]?.name}에서 ‘${RANKS.at(-1).name}’ 달성 시 개방</small>`);
+      :`<b>${planet.name}</b><span class="home-lock">잠김</span><small>${planets[planets.indexOf(planet)-1]?.name}에서 ‘${RANKS.at(-1).name}’ 달성 시 개방</small>`);
     if(open)button.addEventListener('click',()=>onEnter(planet.id));
     else button.setAttribute('aria-disabled','true');
     const map=open?readPlanetMap(storage,planet.id):undefined;
@@ -72,6 +73,20 @@ export function createHome({storage,onEnter}) {
     spinning.push({canvas,planet,map,locked:!open,speed:5+planet.id%3*1.5});
     item.append(button);list.append(item);
   }
+  // [+ 새 행성]: 마지막 행성에서 '행성의 지배자'가 되면 눌러서 행성을 끝없이 더할 수 있다 (사용자 결정 2026-12-01)
+  const addItem=document.createElement('li'),add=document.createElement('button'),last=planets.at(-1);
+  add.type='button';add.className='home-planet home-add';
+  const ready=canAddPlanet(storage);
+  add.innerHTML=`<span class="home-plus" aria-hidden="true">+</span><b>새 행성</b>`+(ready
+    ?`<small>눌러서 새 행성을 만든다</small>`
+    :`<span class="home-lock">잠김</span><small>${last.name}에서 ‘${RANKS.at(-1).name}’ 달성 시 만들 수 있다</small>`);
+  if(ready)add.addEventListener('click',()=>{
+    const made=addPlanet(storage);if(!made)return;
+    root.remove();const again=createHome({storage,onEnter});
+    again.querySelector(`.home-planet[data-id="${made.id}"]`)?.focus();
+  });
+  else add.setAttribute('aria-disabled','true');
+  addItem.append(add);list.append(addItem);
   // 행성이 제자리에서 천천히 돈다. 움직임 줄이기 설정이면 돌리지 않는다
   const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(!still&&typeof requestAnimationFrame==='function') {
