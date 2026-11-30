@@ -89,3 +89,5 @@ node tests/mission.mjs
 | 10 | [행성계]를 누르면 바로 "이동 중" 표시 | `ending.js`, `mission.css` |
 | 11 | 행성계 행성이 천천히 돔 (땅 무늬) · 마지막 행성에서 '행성의 지배자'가 되면 **[+ 새 행성]**으로 행성을 끝없이 추가 (4번부터 땅 색·외계인 생김새 자동) | `home.js`, `planets.js`, `home.css` |
 | 12 | 행성마다 외계인 색·머리 장식이 다름 (2 더듬이 · 3 뿔 · 4번부터 볏·고리·더듬이·뿔 돌아가며 + 색 자동) | `world/alien-looks.js`, `renderer.js`, `planets.js` |
+| 추가 (12/01) | 행성계: 해 둘레 타원 궤도를 공전 (안쪽일수록 빠름, 마우스 올리면 멈춤, [+ 새 행성]은 맨 바깥 궤도) · 좁은 화면은 세로 목록 | `home.js` `orbitLayout`, `home.css` |
+| 추가 (12/01) | 이미지 격자 4칸 × 최대 8줄(32장), 마지막 줄까지 꽉 차게 | `images.js` `fillRows`, `story.css` |

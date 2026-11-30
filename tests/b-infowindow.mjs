@@ -13,7 +13,7 @@ const picked=pickImages([
 ]);
 assert.deepEqual(picked.map(p=>p.alt),['첫 사진','Photo two.png','Dunk.gif']);
 assert.ok(picked.every(p=>p.src.startsWith('https://thumb.wikimedia.org/')));
-assert.equal(pickImages(Array.from({length:30},(_,i)=>item(`File:P${i}.jpg`))).length,12);
+assert.equal(pickImages(Array.from({length:40},(_,i)=>item(`File:P${i}.jpg`))).length,32);
 assert.deepEqual(pickImages(undefined),[]);
 
 const calls=[];let restStatus=200,restItems=[];

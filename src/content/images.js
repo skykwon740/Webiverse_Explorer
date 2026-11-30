@@ -3,7 +3,8 @@
 const SHOWABLE = /\.(?:jpe?g|png|gif|webp)$/i;
 const NOT_A_PICTURE = /(?:icon|logo|symbol|flag[_ ]of|ambox|padlock|wikt|wikiquote|commons-|question[_ ]book|disambig|stub|portal|edit-)/i;
 const MIN_WIDTH = 60;
-const MAX_IMAGES = 12;
+const MAX_IMAGES = 32;   // 격자 4칸 × 8줄. 피드백 12/01: "개수를 더 많게, 꽉 차게"
+const COLUMNS = 4;
 
 export function pickImages(items, { max = MAX_IMAGES } = {}) {
   const seen = new Set(), picked = [];
@@ -45,7 +46,7 @@ export function pickCommons(pages, { max = MAX_IMAGES } = {}) {
 }
 export async function commonsImages(title, { max = MAX_IMAGES } = {}) {
   const url = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({
-    action: 'query', generator: 'search', gsrsearch: title, gsrnamespace: '6', gsrlimit: String(max + 6),
+    action: 'query', generator: 'search', gsrsearch: title, gsrnamespace: '6', gsrlimit: String(Math.min(50, max + 12)),
     prop: 'imageinfo', iiprop: 'url', iiurlwidth: '320', format: 'json', origin: '*',
   });
   const response = await fetch(url);
@@ -59,5 +60,10 @@ export async function allImages(lang, title, { max = MAX_IMAGES } = {}) {
   let extra = [];
   try { extra = await commonsImages(title, { max }); } catch {}
   const seen = new Set(own.map(image => decodeURIComponent(image.src.split('/').pop() ?? '').replace(/^\d+px-/, '')));
-  return [...own, ...extra.filter(image => !seen.has(image.file) && seen.add(image.file))].slice(0, max).map(({ src, alt }) => ({ src, alt }));
+  const merged = [...own, ...extra.filter(image => !seen.has(image.file) && seen.add(image.file))].slice(0, max).map(({ src, alt }) => ({ src, alt }));
+  return fillRows(merged);
+}
+// 마지막 줄이 비지 않게 칸 수(4)의 배수로 자른다. 한 줄도 못 채우면 있는 그대로.
+export function fillRows(list, columns = COLUMNS) {
+  return list.length > columns ? list.slice(0, list.length - list.length % columns) : list;
 }
