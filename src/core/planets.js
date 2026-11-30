@@ -3,11 +3,16 @@
 import {RANKS} from './ranks.js';
 
 // ground = 아직 밝혀지지 않은 땅의 명암 4단계 (어두움 → 밝음). 1번은 원래 지구본 색
+// alien = 그 행성 외계인의 생김새 (피드백 11/30-12: 행성이 달라지면 외계인 생김새도 달라지면 좋겠다)
+//   hue: 몸 색을 돌리는 각도(°, 0이면 원래 초록), part: 머리에 붙는 것 ('' 없음 · 'antenna' 더듬이 · 'horns' 뿔 · 'crest' 볏 · 'halo' 고리)
+// 4·5번 행성은 3개 행성을 다 마친 뒤에도 탐험을 이어 가도록 더했다 (피드백 11/30-11)
 export const PLANETS=Object.freeze([
-  {id:1,name:'1번 행성',ground:['#1c262e','#243039','#2c3a45','#354552']},
-  {id:2,name:'2번 행성',ground:['#251c2b','#2f2338','#3a2b45','#463453']},
-  {id:3,name:'3번 행성',ground:['#1f2a22','#27352b','#304034','#3a4c3e']},
-].map(p=>Object.freeze({...p,ground:Object.freeze(p.ground)})));
+  {id:1,name:'1번 행성',ground:['#1c262e','#243039','#2c3a45','#354552'],alien:{hue:0,part:''}},
+  {id:2,name:'2번 행성',ground:['#251c2b','#2f2338','#3a2b45','#463453'],alien:{hue:200,part:'antenna'}},
+  {id:3,name:'3번 행성',ground:['#1f2a22','#27352b','#304034','#3a4c3e'],alien:{hue:110,part:'horns'}},
+  {id:4,name:'4번 행성',ground:['#2b2219','#372b1f','#433526','#50402e'],alien:{hue:-55,part:'crest'}},
+  {id:5,name:'5번 행성',ground:['#18232f','#1f2d3c','#273849','#304457'],alien:{hue:150,part:'halo'}},
+].map(p=>Object.freeze({...p,ground:Object.freeze(p.ground),alien:Object.freeze(p.alien)})));
 
 let current=1;
 export const planetById=id=>PLANETS.find(p=>p.id===id)??null;

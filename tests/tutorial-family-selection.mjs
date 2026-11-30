@@ -44,7 +44,7 @@ for(const [count,auto] of [[3,true],[1,false]]) {
       }
       return Promise.resolve();
     }};
-  const tutorial=createTutorial({radio,onFinish(){finished=true;}});
+  const tutorial=createTutorial({radio,pause:0,onFinish(){finished=true;}});
   let timeout;
   try {
     await Promise.race([tutorial.start(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('family choice stalled the tutorial')),4000);})]);

@@ -12,13 +12,14 @@ const data=new Map();
 const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v))};
 globalThis.localStorage=storage;
 
-// 행성 3개, 1번은 예전 키를 그대로 쓴다 (이미 하던 탐험이 1번 행성)
-assert.deepEqual(PLANETS.map(p=>p.id),[1,2,3]);
+// 행성 5개(4·5번은 피드백 11/30-11로 추가), 1번은 예전 키를 그대로 쓴다 (이미 하던 탐험이 1번 행성)
+assert.deepEqual(PLANETS.map(p=>p.id),[1,2,3,4,5]);
+assert.equal(new Set(PLANETS.map(p=>p.alien.hue+p.alien.part)).size,PLANETS.length,'Each planet has its own alien look');
 assert.equal(currentPlanet().id,1);
 assert.equal(storageKey('webglobe3'),'webglobe3');assert.equal(storageKey('umm.mission',2),'umm.mission@2');
 assert.equal(setPlanet(9),false);assert.equal(currentPlanet().id,1);
-assert.equal(nextPlanet(1).id,2);assert.equal(nextPlanet(3),null);
-assert.equal(new Set(PLANETS.map(p=>p.ground.join())).size,3,'Each planet has its own ground colour');
+assert.equal(nextPlanet(1).id,2);assert.equal(nextPlanet(3).id,4);assert.equal(nextPlanet(5),null);
+assert.equal(new Set(PLANETS.map(p=>p.ground.join())).size,PLANETS.length,'Each planet has its own ground colour');
 
 // 잠금: 1번은 늘 열림, 2번은 1번에서 행성의 지배자(최고 계급 필요 수)가 되면 열림, 3번은 2번 기준
 assert.equal(UNLOCK_NEED,RANKS.at(-1).need);assert.equal(UNLOCK_NEED,25);
@@ -73,4 +74,4 @@ assert.equal(state.cells[next]>=ROAD,true);
 assert.equal(readPlanetMap(storage,1).paint.size,0);
 assert.equal(readPlanetMap(storage,3).paint.size,0,'No save → empty map');
 data.set('webglobe3@3','{broken');assert.equal(readPlanetMap(storage,3).here,-1);
-console.log('PASS: 3 planets (planet 1 keeps old saves), unlock at the previous planet\'s top rank, per-planet progress/interests/globe saves, one tutorial flag, home planet pattern read-only.');
+console.log('PASS: 5 planets (planet 1 keeps old saves), unlock at the previous planet\'s top rank, per-planet progress/interests/globe saves, one tutorial flag, home planet pattern read-only.');

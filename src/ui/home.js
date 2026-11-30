@@ -12,9 +12,10 @@ const LIGHT=(()=>{const v=[-0.45,0.55,0.7],m=Math.hypot(...v);return v.map(x=>x/
 const LOCK=['..xxxx..','.x....x.','.x....x.','xxxxxxxx','xxxooxxx','xxxooxxx','xxxxxxxx'];
 
 // 행성 하나: 아직 밝혀지지 않은 땅은 행성 색 명암, 걸어온 칸은 루트 색. 잠긴 행성은 어둡게 + 자물쇠
-export function drawPlanet(canvas,planet,{paint=new Map(),here=-1}={},locked=false) {
+// spin: 경도를 이만큼 돌려 그린다(°). 행성계에서 행성이 천천히 돈다 (피드백 11/30-11)
+export function drawPlanet(canvas,planet,{paint=new Map(),here=-1}={},locked=false,spin=0) {
   const g=canvas.getContext('2d'),image=g.createImageData(SIZE,SIZE),px=image.data;
-  const [lat,lon]=here>=0?ll(cellVec(here)):[20,-30];
+  const [lat,lon0]=here>=0?ll(cellVec(here)):[20,-30],lon=lon0+spin;
   const cl=Math.cos(lat*RAD),sl=Math.sin(lat*RAD),co=Math.cos(lon*RAD),so=Math.sin(lon*RAD);
   const shade=planet.ground.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
   const r=SIZE/2-1;
@@ -23,8 +24,10 @@ export function drawPlanet(canvas,planet,{paint=new Map(),here=-1}={},locked=fal
     if(d2>1)continue;
     const z=Math.sqrt(1-d2),wy=dy*cl+z*sl,z1=-dy*sl+z*cl,wx=dx*co+z1*so,wz=-dx*so+z1*co;
     const light=dx*LIGHT[0]+dy*LIGHT[1]+z*LIGHT[2],level=light>.75?3:light>.45?2:light>.1?1:0;
-    const color=paint.get(cellOf(wx,wy,wz));
-    let rgb=color&&!locked?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)):shade[level];
+    const cell=cellOf(wx,wy,wz),color=paint.get(cell);
+    // 땅 무늬: 칸마다 정해진 얼룩. 행성이 돌 때 무늬가 함께 돌아 회전이 보인다
+    const spot=(Math.imul(cell+planet.id*977,2654435761)>>>0)%7<2?1:0;
+    let rgb=color&&!locked?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)):shade[Math.max(0,level-spot)];
     if(locked)rgb=rgb.map(v=>Math.round(v*.55));
     const k=(y*SIZE+x)*4;px[k]=rgb[0];px[k+1]=rgb[1];px[k+2]=rgb[2];px[k+3]=255;
   }
@@ -51,7 +54,7 @@ export function createHome({storage,onEnter}) {
     <p class="home-hint">탐험할 행성을 선택하라.</p>
     <div class="home-system"><span class="home-sun" aria-hidden="true"></span><ol class="home-planets"></ol></div>`;
   document.body.append(root);
-  const list=root.querySelector('.home-planets');
+  const list=root.querySelector('.home-planets'),spinning=[];
   for(const planet of PLANETS) {
     const open=isUnlocked(storage,planet.id),met=metOn(storage,planet.id),rank=rankOf(met).rank;
     const item=document.createElement('li'),button=document.createElement('button');
@@ -64,8 +67,21 @@ export function createHome({storage,onEnter}) {
       :`<b>${planet.name}</b><span class="home-lock">잠김</span><small>${PLANETS[PLANETS.indexOf(planet)-1]?.name}에서 ‘${RANKS.at(-1).name}’ 달성 시 개방</small>`);
     if(open)button.addEventListener('click',()=>onEnter(planet.id));
     else button.setAttribute('aria-disabled','true');
-    drawPlanet(canvas,planet,open?readPlanetMap(storage,planet.id):undefined,!open);
+    const map=open?readPlanetMap(storage,planet.id):undefined;
+    drawPlanet(canvas,planet,map,!open);
+    spinning.push({canvas,planet,map,locked:!open,speed:5+planet.id%3*1.5});
     item.append(button);list.append(item);
+  }
+  // 행성이 제자리에서 천천히 돈다. 움직임 줄이기 설정이면 돌리지 않는다
+  const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if(!still&&typeof requestAnimationFrame==='function') {
+    let last=0;const t0=performance.now();
+    const turn=now=>{
+      if(!root.isConnected)return;
+      if(now-last>=80){last=now;const s=(now-t0)/1000;spinning.forEach(p=>drawPlanet(p.canvas,p.planet,p.map,p.locked,s*p.speed));}
+      requestAnimationFrame(turn);
+    };
+    requestAnimationFrame(turn);
   }
   const stars=root.querySelector('.home-stars');
   createStarfield(stars);   // 탐험 결과 화면과 같은 별밭 (일부 반짝임)

@@ -1,3 +1,4 @@
+import {lookCanvas} from './alien-looks.js';
 import { N, DEG, RAD, vec, cellOf, nearCell, cellVec, nodeCell } from '../core/grid.js';
 import { state, PLAN, ROAD, BLDG, ENTERED, routeColor, requestRedraw } from '../core/state.js';
 import {camera as view,resizeCamera,setPresentationMode} from './camera.js';
@@ -34,8 +35,9 @@ function loadSprite(path,w,h,onLoad=()=>{}) {
   const image=document.createElement('img');image.onload=()=>{const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(image,0,0,w,h);onLoad();requestRedraw();};
   image.src=new URL(path,import.meta.url);return canvas;
 }
-const ALIEN_IDLE=loadSprite('../../assets/alien-idle.png',16,20,()=>{followerSprite=null;});
-const ALIEN_AWAKE_SOURCE=loadSprite('../../assets/alien-awake.png',16,20,()=>awakeCache.clear());
+// 외계인 생김새는 지금 행성을 따른다 (행성은 그림을 받기 전에 정해진다)
+const ALIEN_IDLE=loadSprite('../../assets/alien-idle.png',16,20,()=>{lookCanvas(ALIEN_IDLE,currentPlanet()?.alien);followerSprite=null;});
+const ALIEN_AWAKE_SOURCE=loadSprite('../../assets/alien-awake.png',16,20,()=>{lookCanvas(ALIEN_AWAKE_SOURCE,currentPlanet()?.alien);awakeCache.clear();});
 // 우주인: 0 = 서 있음, 1·2 = 걷는 중 발을 번갈아 내딛는 두 장
 const ASTRONAUT=['astronaut','astronaut-walk1','astronaut-walk2'].map(name=>loadSprite(`../../assets/${name}.png`,14,16,()=>helmetCache.clear()));
 const WALK_FRAME_MS=140;

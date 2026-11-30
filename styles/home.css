@@ -10,13 +10,13 @@
 .home-sun {flex:none;width:36px;height:36px;margin-top:62px;background:#ffe066;
   clip-path:polygon(33% 0,67% 0,67% 11%,89% 11%,89% 33%,100% 33%,100% 67%,89% 67%,89% 89%,67% 89%,67% 100%,33% 100%,33% 89%,11% 89%,11% 67%,0 67%,0 33%,11% 33%,11% 11%,33% 11%);
   filter:drop-shadow(0 0 10px #f08a4b);}
-.home-planets {list-style:none;display:flex;gap:20px;position:relative;}
+.home-planets {list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:20px;position:relative;max-width:min(1100px,calc(100vw - 100px));}
 /* 궤도: 행성 중심을 지나는 점선 */
 .home-planets::before {content:'';position:absolute;left:-28px;right:0;top:80px;border-top:2px dashed var(--dim);z-index:-1;}
-.home-planet {display:grid;justify-items:center;gap:6px;width:184px;padding:8px 8px 12px;border:2px solid transparent;
+.home-planet {display:grid;justify-items:center;gap:6px;width:176px;padding:8px 8px 12px;border:2px solid transparent;
   background:transparent;color:var(--fg);text-align:center;}
 /* world.css의 canvas(지구본 전체 화면) 규칙을 끊는다 */
-.home-planet canvas {position:static;inset:auto;width:144px;height:144px;image-rendering:pixelated;cursor:inherit;}
+.home-planet canvas {position:static;inset:auto;width:136px;height:136px;image-rendering:pixelated;cursor:inherit;}
 .home-planet:hover,.home-planet:focus-visible {background:#1d1d26cc;border-color:var(--ui);}
 .home-planet b {font-weight:normal;color:var(--fg);}
 .home-rank {color:var(--ui);}

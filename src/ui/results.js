@@ -25,7 +25,7 @@ export function createResults({onChoose,onFirstContact}) {
   story=createStory({
     onChoose,onFirstContact(n){showChain();onFirstContact?.(n);},
     onToggle(open){
-      if(open)awakenCurrentNode();
+      if(open){awakenCurrentNode();viewer.prefetch(story.node);}
       else{viewer.close();flushMemo();}
       resultEl.hidden=!open;resultEl.classList.toggle('open',open);
       setStoryOpen(open);requestRedraw();

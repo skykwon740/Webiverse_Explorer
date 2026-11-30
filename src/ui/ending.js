@@ -28,7 +28,7 @@ function routeColorAt(root) {return state.journeys[root]?.color||routeColor(root
 
 export function createEnding({onReplayTutorial,onHome}={}) {
   const tools=document.createElement('div');tools.className='d-tools';
-  tools.innerHTML=`<button type="button" class="d-end">탐험 마치기</button><button type="button" class="d-replay">훈련 다시 받기</button>`;
+  tools.innerHTML=`<button type="button" class="d-end">탐험 마치기</button><button type="button" class="d-replay" title="처음 해 본 튜토리얼(본부 무전 안내)을 다시 본다">튜토리얼 다시 보기</button>`;
   document.getElementById('side')?.append(tools);
   const view=document.createElement('main');view.className='f-results';view.hidden=true;
   view.setAttribute('aria-label','탐험 결과');
@@ -36,6 +36,7 @@ export function createEnding({onReplayTutorial,onHome}={}) {
     <section class="f-route-panel" aria-live="polite"><h2>탐험 경로</h2><p class="f-route-empty">행성 위의 색칠된 길이나 외계인을 선택하면 탐험 경로가 표시된다.</p><div class="f-route-list"></div><button type="button" class="f-return-planet">행성 전체 보기</button></section>
     <aside class="f-stats" aria-label="탐험 통계"></aside>
     <footer class="f-actions"><button type="button" class="f-save">탐험 카드 저장</button><button type="button" class="f-resume">계속 탐험하기</button></footer>
+    <p class="f-exit-hint" aria-hidden="true">지금까지의 모든 행성과 여정을 행성계에서 확인해 보세요! <b>↓</b></p>
     <button type="button" class="f-exit">행성계</button>
     <section class="f-save-modal" hidden role="dialog" aria-modal="true" aria-label="탐험 카드 저장"></section>`;
   document.body.append(view);
@@ -237,7 +238,12 @@ export function createEnding({onReplayTutorial,onHome}={}) {
   endButton.addEventListener('click',open);
   tools.querySelector('.d-replay').addEventListener('click',()=>onReplayTutorial?.());
   view.querySelector('.f-resume').addEventListener('click',()=>{skipRepeatPromptOnce=true;close();});
-  view.querySelector('.f-exit').addEventListener('click',()=>onHome?.());
+  // 행성계는 새로 불러오는 화면이라 잠깐 걸린다. 누르자마자 이동 중임을 보여 준다 (피드백 11/30-10: 바로 안 넘어가는 것처럼 보임)
+  view.querySelector('.f-exit').addEventListener('click',event=>{
+    const button=event.currentTarget;if(button.disabled)return;
+    button.disabled=true;button.textContent='행성계로 이동 중…';document.body.classList.add('leaving');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>onHome?.()));
+  });
   view.querySelector('.f-save').addEventListener('click',showSaveForm);
   addEventListener('keydown',event=>{if(event.key==='Escape'&&!view.hidden){if(saveOpen)closeSave();else close();}});
   return {open,close,isOpen:()=>!view.hidden,tick:updateProgress};

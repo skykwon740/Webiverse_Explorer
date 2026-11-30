@@ -1,6 +1,5 @@
 // 상단 바 게이지: 만난 외계인 수(progress().met)를 단계 표시(stepper)로 보여 준다.
 // 계급이 바뀌는 지점(RANKS[i].need)마다 동그라미 + 계급 이름. 지난 계급은 채운 원만, 지금 계급 번호(채움+고리), 아직 못 간 계급 번호(빈 원).
-// 번호는 낮은 계급부터 4-3-2-1 (최고 계급이 1번).
 // 동그라미 사이 선은 다음 계급까지 만난 만큼 채운다.
 import {RANKS,rankOf,gaugeSegments} from '../core/ranks.js';
 import {progress} from '../core/progress.js';
@@ -32,7 +31,7 @@ export function createGauge() {
     gaugeSegments(met).forEach((s,i)=>{fills[i].style.width=`${s.fill*100}%`;});
     steps.forEach(({step,dot},i)=>{
       const state=i<r.index?'done':i===r.index?'now':'next';
-      step.dataset.state=state;dot.textContent=state==='done'?'':String(RANKS.length-i);
+      step.dataset.state=state;dot.textContent='';   // 동그라미 안 숫자는 뺐다 (피드백 11/30-7: 왜 숫자가 있는지 모르겠음)
     });
   }
   update();

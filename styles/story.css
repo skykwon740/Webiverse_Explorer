@@ -23,8 +23,13 @@
 #memoText {display:block;width:100%;min-height:44px;resize:vertical;font:inherit;font-size:12px;line-height:1.5;color:var(--fg);
   background:var(--bg);border:2px solid var(--dim);padding:6px;}
 #memoText:focus {border-color:var(--ui);}
-#memoCount {justify-self:end;font-size:11px;color:#9aa7ae;}
+#memoCount {font-size:11px;color:#9aa7ae;}
+.memo-foot {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+#memoSave {font-size:12px;padding:2px 12px;border-color:var(--ui);color:var(--ui);}
+#memoSave:not(:disabled) {background:var(--ui);color:var(--bg);}
+#memoSave:disabled {border-color:var(--dim);color:var(--dim);cursor:default;background:transparent;}
 #memoStatus {font-size:12px;line-height:1.5;color:#ffafbb;}
+#memoStatus.ok {color:var(--ui);}
 #memoStatus:empty {display:none;}
 
 .story-source {font-family:'Galmuri11',monospace;font-size:11px;color:#9aa7ae;}
