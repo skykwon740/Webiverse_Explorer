@@ -1,5 +1,6 @@
 // 홈화면 = 행성계 (팀 결정: 홈화면 · 잠금된 새로운 행성 · 행성마다 진행도 · 행성계 마지막 페이지).
 // 처음 들어올 때와 탐험을 마친 뒤에 같은 화면을 본다. 행성에는 지금까지 걸어온 길이 무늬로 남는다.
+import {createStarfield} from './stars.js';
 import {PLANETS,isUnlocked,metOn} from '../core/planets.js';
 import {readPlanetMap} from '../core/planet-map.js';
 import {RANKS,rankOf,gaugeSegments} from '../core/ranks.js';
@@ -35,15 +36,6 @@ export function drawPlanet(canvas,planet,{paint=new Map(),here=-1}={},locked=fal
   }
 }
 
-// 배경 별: 매번 같은 자리에 (화면 크기만 따라간다)
-function drawStars(canvas) {
-  const w=Math.ceil(innerWidth/3),h=Math.ceil(innerHeight/3);
-  canvas.width=w;canvas.height=h;
-  const g=canvas.getContext('2d');let seed=7;
-  const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(let i=0;i<w*h/90;i++){g.fillStyle=rand()<.15?'#6fdcff':rand()<.5?'#f3e2b8':'#3f5560';g.fillRect(Math.floor(rand()*w),Math.floor(rand()*h),1,1);}
-}
-
 function meter(met) {
   return `<span class="home-meter" aria-hidden="true">${gaugeSegments(met).map(s=>
     `<span style="flex-grow:${s.to-s.from};--c:${s.rank.visor}"><i style="width:${(s.fill*100).toFixed(1)}%"></i></span>`).join('')}</span>
@@ -76,6 +68,6 @@ export function createHome({storage,onEnter}) {
     item.append(button);list.append(item);
   }
   const stars=root.querySelector('.home-stars');
-  drawStars(stars);addEventListener('resize',()=>drawStars(stars));
+  createStarfield(stars);   // 탐험 결과 화면과 같은 별밭 (일부 반짝임)
   return root;
 }
