@@ -72,6 +72,9 @@ function startGame() {
   // 루트 목록의 단어 → 그 외계인에게 걸어간다(다른 섬이어도). 여정을 만드는 중에는 무시한다.
   bindRouteList(index=>{const node=state.nodes[index];if(node&&!state.busy)navigation.walkTo(nodeCell(node));});
   const followEl=document.getElementById('follow'),sideEl=document.getElementById('side'),topEl=document.getElementById('top');
+  // 오른쪽 패널은 상단 바가 끝나는 곳에서 시작한다 (상단 바 높이가 바뀌어도 패널 위쪽이 가려지지 않게)
+  const syncTopHeight=()=>document.documentElement.style.setProperty('--top-h',topEl.offsetHeight+'px');
+  syncTopHeight();if(typeof ResizeObserver==='function')new ResizeObserver(syncTopHeight).observe(topEl);
   followEl.addEventListener('click',()=>{if(state.walker)resumeTracking(state.walker);});
   // '캐릭터로 돌아가기'는 캐릭터가 지구 뒤편이거나 보이는 영역(상단 바·오른쪽 패널 제외) 밖일 때만 보인다
   function updateFollow() {

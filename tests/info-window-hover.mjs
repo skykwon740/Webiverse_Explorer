@@ -59,7 +59,10 @@ assert.ok(parseFloat(over.top)>=48+8,'never under the top bar');
 const held=place(420),viewer=$('viewer');viewer.hidden=false;viewer.offsetWidth=500;
 const beside=place(420);
 assert.ok(parseFloat(beside.left)<parseFloat(held.left),'window steps aside for the opened viewer');assert.equal(beside.top,held.top);
-viewer.hidden=true;
+// 보기 창은 정보창 바로 오른쪽(8px 띄움)에 윗선을 맞춰 붙는다 (사용자 요청 11/30)
+assert.equal(parseFloat(viewer.style.left),parseFloat(beside.left)+box.offsetWidth/2+8,'viewer sits right next to the info window');
+assert.equal(viewer.style.top,beside.top,'viewer top lines up with the info window');
+viewer.hidden=true;place(420);assert.equal(viewer.style.left,'','closed viewer goes back to its CSS place');
 // 포인터가 떠나면 다시 제자리를 고른다
 box.hovered=false;assert.deepEqual(place(420),before);
 console.log('PASS info window stays put under the pointer');

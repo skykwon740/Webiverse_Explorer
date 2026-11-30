@@ -95,9 +95,9 @@ function placeOpen(x, y, below) {
   const w = resultEl.offsetWidth, h = resultEl.offsetHeight, side = document.getElementById('side').offsetWidth;
   const top = document.getElementById('top').offsetHeight;
   resultEl.style.visibility = 'visible';
-  if (resultEl.classList.contains('open') && innerWidth <= 600) { resultEl.style.left = resultEl.style.top = ''; return; }   // bottom sheet
-  // the viewer overlay sits over the right edge; keep the window clear of it
-  const right = innerWidth - (viewerEl.hidden ? side : Math.max(side, viewerEl.offsetWidth + 16)), clampX = v => Math.max(w/2 + 8, Math.min(right - w/2 - 8, v));
+  if (resultEl.classList.contains('open') && innerWidth <= 600) { resultEl.style.left = resultEl.style.top = ''; placeViewer(); return; }   // bottom sheet
+  // 보기 창(위키백과 원문·이미지)은 정보창 바로 오른쪽에 붙는다. 둘이 함께 패널 왼쪽 빈 곳에 들어가도록 정보창 자리를 그만큼 왼쪽으로 제한한다
+  const right = innerWidth - side - (viewerEl.hidden ? 0 : viewerEl.offsetWidth + VIEWER_GAP), clampX = v => Math.max(w/2 + 8, Math.min(right - w/2 - 8, v));
   if (!resultEl.classList.contains('open')) {
     resultEl.style.left = clampX(x) + 'px';
     resultEl.style.top = Math.max(top + h + 8, Math.min(innerHeight - 8, y)) + 'px'; return;
@@ -107,7 +107,7 @@ function placeOpen(x, y, below) {
   // 다시 고르면 창이 커서 밑에서 달아났다 돌아오기를 되풀이한다(떨림). 보기 창이 열려 좁아지면 옆으로, 화면 아래로 넘치면 위로만 민다
   if (resultEl.matches?.(':hover') && resultEl.style.top) {
     resultEl.style.left = clampX(parseFloat(resultEl.style.left)) + 'px';
-    resultEl.style.top = Math.max(minY, Math.min(parseFloat(resultEl.style.top), maxY - h)) + 'px'; return;
+    resultEl.style.top = Math.max(minY, Math.min(parseFloat(resultEl.style.top), maxY - h)) + 'px'; placeViewer(); return;
   }
   let left = x, boxTop;
   if (y - h >= minY) boxTop = y - h;
@@ -119,6 +119,19 @@ function placeOpen(x, y, below) {
   }
   resultEl.style.left = clampX(left) + 'px';
   resultEl.style.top = boxTop + 'px';
+  placeViewer();
+}
+// 보기 창을 정보창 오른쪽에 윗선을 맞춰 붙인다. 좁은 화면(위쪽에 겹쳐 뜨는 판)이거나 닫혀 있으면 CSS 기본 자리로 둔다
+const VIEWER_GAP = 8;
+function placeViewer() {
+  const free = !viewerEl.hidden && innerWidth > 600 && resultEl.classList.contains('open') && !resultEl.hidden;
+  if (!free) { viewerEl.style.left = viewerEl.style.top = viewerEl.style.right = ''; return; }
+  // 펼친 정보창은 style.left가 가운데(translate -50%), style.top이 윗선이다
+  const infoRight = parseFloat(resultEl.style.left) + resultEl.offsetWidth / 2, infoTop = parseFloat(resultEl.style.top);
+  const top = document.getElementById('top').offsetHeight;
+  viewerEl.style.right = 'auto';
+  viewerEl.style.left = infoRight + VIEWER_GAP + 'px';
+  viewerEl.style.top = Math.max(top + 8, Math.min(innerHeight - viewerEl.offsetHeight - 8, infoTop)) + 'px';
 }
 
 export {drawLabels};

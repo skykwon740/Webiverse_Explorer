@@ -41,8 +41,8 @@
     <div class="interest">
       <button id="heart" type="button" aria-label="관심 표시" aria-pressed="false">♡</button>
       <div class="memo-box">
-        <label for="memoText">메모 · 자동 저장</label>
-        <textarea id="memoText" maxlength="500" rows="3" aria-describedby="memoCount"></textarea>
+        <label for="memoText" class="sr-only">메모 · 자동 저장</label>
+        <textarea id="memoText" maxlength="500" rows="3" placeholder="메모 · 자동 저장" aria-describedby="memoCount"></textarea>
         <span id="memoCount">0/500</span>
       </div>
     </div>
@@ -76,8 +76,9 @@
   </div>
   <p id="status" role="status" aria-live="polite"></p>
   <div id="routeBox"><h2>탐험 경로</h2><div id="chain"></div></div>
-  <div id="hint"></div>
 </aside>
+<!-- 조작 안내: 오른쪽 패널 칸 대신 화면 왼쪽 아래 구석에 글자만 -->
+<div id="hint"></div>
 
 <script type="module" src="src/app.js"></script>
 </body>
