@@ -1,5 +1,5 @@
-import {N,CELL_COUNT,cellNeighbours,cellVec,cellOf,slerp,nodeCell,DEG,RAD} from '../core/grid.js';
-import {state,queueWalk,stepTo,routesAt,teleportTo} from '../core/state.js';
+import {N,CELL_COUNT,cellNeighbours,cellVec,cellOf,slerp,nodeCell,hash,DEG,RAD} from '../core/grid.js';
+import {state,queueWalk,stepTo,routesAt,teleportTo,freeCell,UNKNOWN} from '../core/state.js';
 import {focusCamera,resumeTracking} from './camera.js';
 const STEP=Math.PI/2/N*.9;   // 이웃 칸 사이 각도(라디안)보다 조금 작게: 칸 수 어림용
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -95,6 +95,61 @@ export function createNavigation({project,onArrive,onMessage=()=>{}}) {
     const ra=routesAt(a),rb=routesAt(b);
     return ra.length>0&&rb.length>0&&!ra.some(r=>rb.includes(r));
   }
+  function planFamily(from,candidate,reserved=new Set(),isVisible=()=>true) {
+    const origin=nodeCell(from);
+    if(origin!==state.here||state.busy||state.nodes.some(n=>n.lang===from.lang&&n.t===candidate.t))return null;
+    const score=candidate.score;
+    if(!Number.isInteger(score))return {from:origin,path:hexPath(origin,freeCell(candidate.t))};
+    const steps=Math.round(12-8*score/100);
+    const buildings=new Set(state.nodes.map(nodeCell));
+    const distance=new Int16Array(CELL_COUNT).fill(-1);
+    const previous=new Int16Array(CELL_COUNT).fill(-1);
+    const cells=[origin];
+    distance[origin]=0;
+    for(let i=0;i<cells.length;i++) {
+      const cell=cells[i];
+      for(const next of cellNeighbours(cell)) {
+        if(distance[next]>=0||buildings.has(next))continue;
+        previous[next]=cell;distance[next]=distance[cell]+1;cells.push(next);
+      }
+    }
+    const offset=hash(from.t+'→'+candidate.t)%CELL_COUNT;
+    const open=cells.slice(1).filter(c=>!reserved.has(c));
+    const targets=open.filter(c=>state.cells[c]===UNKNOWN);
+    if(!targets.length)targets.push(...open);
+    if(!targets.length)return null;
+    const sight=new Map();
+    const visible=cell=>{
+      if(!sight.has(cell))sight.set(cell,isVisible(cell));
+      return sight.get(cell);
+    };
+    targets.sort((a,b)=>Math.abs(distance[a]-steps)-Math.abs(distance[b]-steps)
+      ||Number(visible(b))-Number(visible(a))
+      ||(a+offset)%CELL_COUNT-(b+offset)%CELL_COUNT);
+    const difference=Math.abs(distance[targets[0]]-steps);
+    let best=null,hidden=Infinity;
+    for(const target of targets) {
+      if(Math.abs(distance[target]-steps)!==difference)break;
+      // Keep the planet's straight hex-row motion when it produces the selected number of steps.
+      let path=hexPath(origin,target);
+      if(path.length!==distance[target]||path.some(c=>buildings.has(c))) {
+        path=[];
+        for(let cell=target;cell!==origin;cell=previous[cell])path.push(cell);
+        path.reverse();
+      }
+      const covered=path.filter(c=>!visible(c)).length;
+      if(covered<hidden){best=path;hidden=covered;}
+      if(!hidden)break;
+    }
+    return best?{from:origin,path:best,score}:null;
+  }
+  function pendingFamilyPath(node) {
+    const leg=node?.familyLeg;
+    if(!leg||leg.done||!Array.isArray(leg.path))return null;
+    if(leg.from===state.here)return leg.path;
+    const at=leg.path.indexOf(state.here);
+    return at>=0?leg.path.slice(at+1):null;
+  }
   function walkTo(c) {
     if(state.busy||state.here<0)return false;
     if(c===state.here){queueWalk([]);return true;}
@@ -106,10 +161,11 @@ export function createNavigation({project,onArrive,onMessage=()=>{}}) {
       if(state.walker)resumeTracking(state.walker);
       onArrive();return true;
     }
-    const painted=!firstVisit&&paintedPath(state.here,c),path=painted||hexPath(state.here,c);
+    const familyPath=firstVisit&&pendingFamilyPath(node);
+    const painted=!firstVisit&&paintedPath(state.here,c),path=familyPath||painted||hexPath(state.here,c);
     const alien=Boolean(node),roots=state.cellRootSets[c]??[];
     const root=alien?(roots.length?roots[0]:state.cellRoots[c]>=0?state.cellRoots[c]:state.activeRoot):state.activeRoot;
-    queueWalk(path,root,!painted);   // 새로 내는 길은 옛 루트 길 위도 이 루트 색으로 덮는다
+    queueWalk(path,root,!painted,familyPath?state.nodes.indexOf(node):-1);
     // 걷기가 시작되면 늘 카메라가 캐릭터를 가운데에 두고 따라간다(드래그로 끊었어도). 도착하면 그 자리에 멈춘다.
     if(state.walker)resumeTracking(state.walker);
     return true;
@@ -120,5 +176,5 @@ export function createNavigation({project,onArrive,onMessage=()=>{}}) {
     if(autoMove)return walkTo(nodeCell(node));
     focusCamera(node,'lock');return false;
   }
-  return {step,walkTo,approach};
+  return {step,walkTo,approach,planFamily};
 }

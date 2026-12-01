@@ -1,7 +1,7 @@
 // Final exploration view: route replay, planet return, and a downloadable planet card.
 import {state,ROAD,routeColor} from '../core/state.js';
 import {RANKS,rankOf} from '../core/ranks.js';
-import {progress} from '../core/progress.js';
+import {progress,currentRankScore} from '../core/progress.js';
 import {currentPlanet} from '../core/planets.js';
 import {getInterest} from '../core/interests.js';
 import {vec} from '../core/grid.js';
@@ -80,7 +80,7 @@ export function createEnding({onReplayTutorial,onHome}={}) {
     if(selectedIndex!==null){const button=list.querySelector(`.f-word[data-node-index="${selectedIndex}"]`);button?.click();}
   }
   function open() {
-    const p=progress(),r=rankOf(p.met);
+    const p=progress(),r=rankOf(currentRankScore());
     view.querySelector('.f-planet').textContent=currentPlanet().name;
     view.querySelector('.f-stats').innerHTML=`<div><small>만난 외계인</small><b>${p.met}명</b></div><div><small>밝힌 면적</small><b>${(discovered()*100).toFixed(1)}%</b></div><div><small>계급 <em>${RANKS.length-r.index}급</em></small><b>${esc(r.rank.name)}</b></div>`;
     view.classList.remove('has-route');document.body.classList.remove('route-selected');list.replaceChildren();empty.hidden=false;
@@ -155,7 +155,7 @@ export function createEnding({onReplayTutorial,onHome}={}) {
     g.fillStyle=CARD.fg;g.textAlign='center';g.font=cardFont(42);g.fillText(name.slice(0,26),width/2,92,690);
     g.fillStyle=CARD.sub;g.font=cardFont(20);g.fillText('탐험 일지',width/2,130);
     drawGlobeSnapshot(c,54,190,450);
-    const p=progress(),r=rankOf(p.met),lx=532,ly=218,lw=218,lh=476;
+    const p=progress(),r=rankOf(currentRankScore()),lx=532,ly=218,lw=218,lh=476;
     g.fillStyle=CARD.ui;g.fillRect(lx,ly,lw,lh);g.fillStyle=CARD.bg;g.fillRect(lx+4,ly+4,lw-8,lh-8);
     cardChip(g,'탐험가 자격증',lx+lw/2,ly+30,16,'center');
     const badge=document.createElement('canvas');badge.width=128;badge.height=160;drawBadge(badge,r.index);g.imageSmoothingEnabled=false;g.drawImage(badge,lx+59,ly+52,100,125);

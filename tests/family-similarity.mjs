@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import {scoreEdge} from '../scripts/build-family-scores.mjs';
+import {readFamilyScores} from '../src/content/family-scores.js';
+import {CELL_COUNT,cellNeighbours,nodeCell} from '../src/core/grid.js';
+import {awakenCurrentNode,state,load,initializeWalker,nextWalkStep,flushMovementSave} from '../src/core/state.js';
+import {createJourney} from '../src/journey.js';
+import {createNavigation} from '../src/world/navigation.js';
+import {loadProgress,markMet,currentRankScore} from '../src/core/progress.js';
+import {rankScoreOn,isUnlocked} from '../src/core/planets.js';
+import {expeditionPoints} from '../src/core/ranks.js';
+
+const binary=new ArrayBuffer(13),index=new DataView(binary);
+index.setUint32(0,51,true);index.setUint32(4,1,true);index.setUint32(8,114,true);index.setUint8(12,75);
+assert.deepEqual(readFamilyScores(binary,51),new Map([[114,75]]));
+assert.equal(readFamilyScores(binary,52).size,0);
+assert.throws(()=>readFamilyScores(binary.slice(0,-1),51),/Incomplete/);
+assert.ok(scoreEdge(.9,2,2)>scoreEdge(.7,0,0));
+assert.ok(scoreEdge(.85,4,2)>scoreEdge(.85,0,2));
+assert.ok(scoreEdge(.85,0,2)>scoreEdge(.85,0,0));
+
+const memory=new Map();
+globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
+memory.set('webglobe3',JSON.stringify({c:'0'.repeat(CELL_COUNT),n:[],r:[],t:[],h:-1,g:[]}));
+assert.ok(load());
+const noop=()=>{};
+const journey=createJourney({wiki:{search:async(_lang,q)=>q,describe:async()=>''},
+  onStart:noop,onChange:noop,onFocus:noop,onArrive:noop,onMessage:noop,onFinish:noop});
+const navigation=createNavigation({project:()=>null,onArrive:noop});
+await journey.run('농구','ko');initializeWalker();awakenCurrentNode();
+const from=state.nodes[0];
+const near=navigation.planFamily(from,{t:'농구공',score:100});
+const middle=navigation.planFamily(from,{t:'농구 코트',score:50});
+const far=navigation.planFamily(from,{t:'미식축구',score:0});
+assert.deepEqual([near,middle,far].map(plan=>plan.path.length),[4,8,12]);
+const covered=new Set(far.path);
+const visibleFar=navigation.planFamily(from,{t:'미식축구',score:0},new Set(),cell=>!covered.has(cell));
+assert.equal(visibleFar.path.length,far.path.length,'a covered route is replaced at the same distance');
+assert.ok(visibleFar.path.every(cell=>!covered.has(cell)));
+assert.ok(state.cells.every((type,index)=>index===state.here||type===0),'preview never paints soil');
+assert.equal(state.nodes.length,1);
+for(const {path,from:origin} of [near,middle,far]) {
+  [origin,...path].reduce((cell,next)=>{
+    assert.ok(cellNeighbours(cell).includes(next));return next;
+  });
+}
+const destination=await journey.extend('미식축구','ko','',far);
+assert.equal(nodeCell(destination),far.path.at(-1));
+assert.equal(navigation.approach(destination,false),false);
+assert.deepEqual(state.walkPath,[]);
+assert.equal(expeditionPoints(state.nodes),0);
+assert.ok(navigation.walkTo(nodeCell(destination)));
+assert.deepEqual(state.walkPath,far.path,'manual movement follows the exact preview');
+for(let i=0;i<4;i++)navigation.step(nextWalkStep());
+flushMovementSave();
+assert.ok(load());initializeWalker();
+assert.equal(state.nodes[1].familyLeg.revealed,4);
+assert.equal(expeditionPoints(state.nodes),0,'interrupted routes do not grant points');
+assert.ok(navigation.walkTo(nodeCell(destination)));
+assert.deepEqual(state.walkPath,far.path.slice(4),'the same family leg resumes after a reload');
+while(state.walkPath.length)navigation.step(nextWalkStep());
+awakenCurrentNode();flushMovementSave();
+assert.equal(state.nodes[1].familyLeg.revealed,12);
+assert.equal(expeditionPoints(state.nodes),1);
+loadProgress();
+for(let i=0;i<24;i++)markMet('외계인'+i,'ko');
+assert.equal(currentRankScore(),25);
+assert.equal(rankScoreOn(localStorage,1),25);
+assert.ok(isUnlocked(localStorage,2));
+assert.ok(navigation.walkTo(nodeCell(from)));
+while(state.walkPath.length)navigation.step(nextWalkStep());
+assert.ok(navigation.walkTo(nodeCell(destination)));
+while(state.walkPath.length)navigation.step(nextWalkStep());
+assert.equal(expeditionPoints(state.nodes),1,'the same route never awards twice');
+flushMovementSave();
+console.log('PASS: stable score lookup, 4/8/12 adjacent preview steps, manual walk/reload, first-arrival bonus, and rank/unlock.');
