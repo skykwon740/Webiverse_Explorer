@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {scoreEdge} from '../scripts/build-family-scores.mjs';
+import {scoreEdge,definitionEvidence} from '../scripts/build-family-scores.mjs';
 import {readFamilyScores} from '../src/content/family-scores.js';
 import {CELL_COUNT,cellNeighbours,nodeCell} from '../src/core/grid.js';
 import {awakenCurrentNode,state,load,initializeWalker,nextWalkStep,flushMovementSave} from '../src/core/state.js';
@@ -17,6 +17,12 @@ assert.throws(()=>readFamilyScores(binary.slice(0,-1),51),/Incomplete/);
 assert.ok(scoreEdge(.9,2,2)>scoreEdge(.7,0,0));
 assert.ok(scoreEdge(.85,4,2)>scoreEdge(.85,0,2));
 assert.ok(scoreEdge(.85,0,2)>scoreEdge(.85,0,0));
+const basketball={title:'농구',lead:'농구는 두 팀이 하는 구기 종목이다.'};
+const athlete={title:'마이클 조던',lead:'마이클 조던은 미국의 전 농구 선수였다.'};
+const tennis={title:'테니스',lead:'테니스는 라켓을 사용하는 스포츠다.'};
+assert.equal(definitionEvidence(basketball,athlete),1);
+assert.equal(definitionEvidence(athlete,basketball),1);
+assert.equal(definitionEvidence(basketball,tennis),0);
 
 const memory=new Map();
 globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};

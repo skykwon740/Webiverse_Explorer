@@ -98,6 +98,11 @@ export function scoreEdge(cosine, mentions, relation) {
   return Math.round(100*clamp((raw-.20)/.52));
 }
 
+export function definitionEvidence(from, to) {
+  const appears=(article,title)=>title.length>=2&&article.lead.includes(title);
+  return Number(appears(from,to.title))+Number(appears(to,from.title));
+}
+
 function cosineBetween(vectors, from, to) {
   let dot=0,left=0,right=0;
   for(let k=0;k<DIMENSIONS;k++) {
@@ -107,14 +112,37 @@ function cosineBetween(vectors, from, to) {
   return dot/(Math.sqrt(left*right)||1);
 }
 
-async function encode(pages, modelModule, modelCache, dataRoot) {
+async function catalogFingerprint(directory) {
+  const hash=createHash('sha256');
+  hash.update('Xenova/multilingual-e5-small/q8/mean-normalized/max-tokens-'+EMBEDDING_MAX_TOKENS+'\n');
+  for await(const data of createReadStream(path.join(directory,'pages.ndjson')))hash.update(data);
+  return hash.digest('hex');
+}
+
+async function reusableVectors(pages, directory) {
+  if(!directory)return null;
+  const filename=path.join(directory,'e5-int8.bin');
+  if(await readFile(filename+'.sha256','utf8')!==await catalogFingerprint(directory)) {
+    throw new Error('The previous embeddings do not match the catalog');
+  }
+  const bytes=await readFile(filename),reuse=new Uint8Array(pages.length);
+  if(bytes.length!==pages.length*DIMENSIONS)throw new Error('Incorrect previous embedding length');
+  let index=0;
+  for await(const previous of rows(path.join(directory,'pages.ndjson'))) {
+    const current=pages[index];
+    if(current?.id!==previous.id||current.title!==previous.title)throw new Error('The article catalog order changed');
+    reuse[index++]=Number(current.lead===previous.lead);
+  }
+  if(index!==pages.length)throw new Error('The article catalog length changed');
+  console.log('Reusing '+reuse.reduce((a,b)=>a+b,0)+' of '+pages.length+' previous embeddings');
+  return {bytes,reuse};
+}
+
+async function encode(pages, modelModule, modelCache, dataRoot, previousRoot) {
   const vectorPath=path.join(dataRoot,'e5-int8.bin');
   const partial=vectorPath+'.tmp', fingerprintFile=vectorPath+'.sha256';
   const expected=pages.length*DIMENSIONS;
-  const hash=createHash('sha256');
-  hash.update('Xenova/multilingual-e5-small/q8/mean-normalized/max-tokens-'+EMBEDDING_MAX_TOKENS+'\n');
-  for await(const data of createReadStream(path.join(dataRoot,'pages.ndjson')))hash.update(data);
-  const fingerprint=hash.digest('hex');
+  const fingerprint=await catalogFingerprint(dataRoot);
   let complete=false, written=0;
   try {
     if(await readFile(fingerprintFile,'utf8')===fingerprint) {
@@ -123,6 +151,7 @@ async function encode(pages, modelModule, modelCache, dataRoot) {
     } else await writeFile(partial,'');
   } catch(error) {if(error.code!=='ENOENT')throw error;}
   if(complete)return readFile(vectorPath);
+  const previous=await reusableVectors(pages,previousRoot);
   await writeFile(fingerprintFile,fingerprint);
   if(written%DIMENSIONS) {
     written-=written%DIMENSIONS;
@@ -142,11 +171,25 @@ async function encode(pages, modelModule, modelCache, dataRoot) {
   const file=await open(partial,written?'a':'w');
   try {
     for(let from=written/DIMENSIONS;from<pages.length;from+=BATCH) {
-      const input=pages.slice(from,from+BATCH).map(page=>'query: '+page.title+' — '+page.lead.slice(0,150));
-      const value=await model(input,{pooling:'mean',normalize:true});
-      const quantized=Int8Array.from(value.data,value=>Math.round(value*127));
+      const batch=pages.slice(from,from+BATCH),input=[],positions=[];
+      const quantized=new Int8Array(batch.length*DIMENSIONS);
+      for(const [offset,page] of batch.entries()) {
+        const oldIndex=from+offset;
+        if(previous?.reuse[oldIndex]) {
+          const start=oldIndex*DIMENSIONS;
+          quantized.set(previous.bytes.subarray(start,start+DIMENSIONS),offset*DIMENSIONS);
+        } else {
+          positions.push(offset);input.push('query: '+page.title+' — '+page.lead.slice(0,150));
+        }
+      }
+      if(input.length) {
+        const value=await model(input,{pooling:'mean',normalize:true});
+        positions.forEach((offset,i)=>{
+          for(let k=0;k<DIMENSIONS;k++)quantized[offset*DIMENSIONS+k]=Math.round(value.data[i*DIMENSIONS+k]*127);
+        });
+      }
       await file.appendFile(quantized);
-      if((from+input.length)%8192<BATCH)console.log('Embedding '+(from+input.length)+'/'+pages.length);
+      if((from+batch.length)%8192<BATCH)console.log('Embedding '+(from+batch.length)+'/'+pages.length);
     }
   } finally {
     await file.close();await model.dispose();
@@ -160,11 +203,11 @@ async function loadPages(dataRoot) {
   for await(const page of rows(path.join(dataRoot,'pages.ndjson')))pages.push(page);
   return pages;
 }
-async function build(dataRoot, output, modelModule, modelCache) {
+async function build(dataRoot, output, modelModule, modelCache, previousRoot) {
   const pages=await loadPages(dataRoot);
   const lookup=new Map(pages.map((page,index)=>[page.id,index*DIMENSIONS]));
   const referenceIds=new Set(pages.filter(page=>isReferenceTitle(page.title)).map(page=>page.id));
-  const data=await encode(pages,modelModule,modelCache,dataRoot);
+  const data=await encode(pages,modelModule,modelCache,dataRoot,previousRoot);
   const vectors=new Int8Array(data.buffer,data.byteOffset,data.length);
   const directory=path.join(output,'ko');
   await mkdir(directory,{recursive:true});
@@ -182,9 +225,12 @@ async function build(dataRoot, output, modelModule, modelCache) {
     const buffer=Buffer.allocUnsafe(8+unique.size*5);
     buffer.writeUInt32LE(source,0);buffer.writeUInt32LE(unique.size,4);
     let offset=8;
+    const sourcePage=pages[from/DIMENSIONS];
     for(const [target,[mentions,relation]] of unique) {
+      const targetOffset=lookup.get(target), definition=definitionEvidence(sourcePage,pages[targetOffset/DIMENSIONS]);
       buffer.writeUInt32LE(target,offset);
-      buffer.writeUInt8(scoreEdge(cosineBetween(vectors,from,lookup.get(target)),mentions,relation),offset+4);
+      buffer.writeUInt8(scoreEdge(cosineBetween(vectors,from,targetOffset),
+        Math.max(mentions,definition),Math.max(relation,definition?2:0)),offset+4);
       offset+=5;
     }
     shards[source%SHARDS].push(buffer);
@@ -250,7 +296,7 @@ async function verify(dataRoot, output) {
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href) {
   const [command,...args]=process.argv.slice(2);
   if(command==='sample'&&args.length>1)await collectSample(args.slice(1),args[0]);
-  else if(command==='build'&&args.length===4)await build(...args);
+  else if(command==='build'&&[4,5].includes(args.length))await build(...args);
   else if(command==='verify'&&args.length===2)await verify(...args);
   else if(command==='embed'&&args.length===3) {
     const [dataRoot,modelModule,modelCache]=args;

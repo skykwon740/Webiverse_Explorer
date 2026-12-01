@@ -122,6 +122,7 @@ C 트랙 연결점: `createResults({onChoose,onFirstContact})`의 `onFirstContac
 - 자료 위치: `https://dumps.wikimedia.org/kowiki/20261101/`. `pages-articles.xml.bz2`, `page_props.sql.gz`, `pagelinks.sql.gz`, `linktarget.sql.gz`, `md5sums.txt`를 작업 폴더에 `kowiki-latest-` 접두어로 둔다. 스크립트가 고정된 스냅샷의 해시를 대조한다.
 - Python 3에서 `scripts/prepare-family-dump.py catalog <작업 폴더>` 다음 `scripts/prepare-family-dump.py links <작업 폴더>`를 실행하면 본문 목록과 연결 목록이 생성된다.
 - 로컬 모델 `Xenova/multilingual-e5-small`의 q8 파일과 `@huggingface/transformers` 3.8.1이 필요하다. 제목과 문서 도입부를 최대 64토큰까지 사용한다. `node scripts/build-family-scores.mjs build <작업 폴더> data/family <transformers.node.mjs 경로> <모델 캐시 경로>`로 계산한다. 같은 목록에서 중단된 임베딩은 저장된 파일에서 이어 간다. `verify <작업 폴더> data/family`로 모든 플레이 링크의 누락·중복, 점수 범위와 정적 파일 크기를 검사한다.
-- 관련도는 E5 의미 유사도, 원문 안의 공동 등장, 정의·분류·도구 등 관계를 가리키는 표현을 합산한 탐험 기준이다. 배치 목표는 4~12칸이고, 카드에는 실제 이동 칸 수에 해당하는 km가 표시된다. 목적지나 기존 외계인과 충돌할 때는 가장 가까운 이동 가능 거리를 택한다.
+- 도입부를 다시 뽑을 때는 `prepare-family-dump.py leads <기존 작업 폴더> <새 작업 폴더>`를 사용한다. 새 폴더에서도 같은 `links.ndjson`을 사용하고, 위 `build` 명령의 마지막에 기존 작업 폴더를 넘기면 제목과 도입부 내용이 같은 문서의 기존 임베딩을 재사용한다. `python tests/family-intro.py`로 정보 상자·목록·표가 도입부에 섞이는 회귀를 검사한다.
+- 관련도는 E5 의미 유사도, 원문 안의 공동 등장, 정의·분류·도구 등 관계를 가리키는 표현을 합산한 탐험 기준이다. 출발·도착 문서의 정제된 도입부가 상대 제목을 직접 언급하는 경우도 맥락과 관계에 반영한다. 배치 목표는 4~12칸이고, 카드에는 실제 이동 칸 수에 해당하는 km가 표시된다. 목적지나 기존 외계인과 충돌할 때는 가장 가까운 이동 가능 거리를 택한다.
 - 현재 관련도 데이터에 없는 문서나 영어 문서는 기존 실시간 가족 검색으로 이어진다. 게임은 임베딩 모델이나 AI API에 접속하지 않는다. 위키 검색과 원문·요약 조회는 기존 위키 API를 쓴다.
 - 첫 탐험에서 새로 밝힌 가족 경로의 타일 8칸마다 계급에 탐사 1점을 더한다. 만난 외계인 수는 별도로 표시하며 기존 행성 저장에서 점수가 없으면 예전 계급이 유지된다.
