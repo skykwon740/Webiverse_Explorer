@@ -23,8 +23,13 @@
 #memoText {display:block;width:100%;min-height:44px;resize:vertical;font:inherit;font-size:12px;line-height:1.5;color:var(--fg);
   background:var(--bg);border:2px solid var(--dim);padding:6px;}
 #memoText:focus {border-color:var(--ui);}
-#memoCount {justify-self:end;font-size:11px;color:#9aa7ae;}
+#memoCount {font-size:11px;color:#9aa7ae;}
+.memo-foot {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+#memoSave {font-size:12px;padding:2px 12px;border-color:var(--ui);color:var(--ui);}
+#memoSave:not(:disabled) {background:var(--ui);color:var(--bg);}
+#memoSave:disabled {border-color:var(--dim);color:var(--dim);cursor:default;background:transparent;}
 #memoStatus {font-size:12px;line-height:1.5;color:#ffafbb;}
+#memoStatus.ok {color:var(--ui);}
 #memoStatus:empty {display:none;}
 
 .story-source {font-family:'Galmuri11',monospace;font-size:11px;color:#9aa7ae;}
@@ -55,7 +60,7 @@
 .viewer-head strong {flex:1;color:var(--node);}
 #viewerClose {padding:2px 8px;}
 #wikiFrame {display:block;width:100%;height:320px;border:2px solid var(--dim);background:#fff;}
-#imageGrid {list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-content:start;height:320px;overflow:auto;
+#imageGrid {list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;align-content:start;height:320px;overflow:auto;
   overscroll-behavior:contain;border:2px solid var(--dim);padding:4px;}
 #imageGrid img {display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#000;}
 #viewerNote {font-family:'Galmuri11',monospace;font-size:12px;line-height:1.5;color:#9aa7ae;}

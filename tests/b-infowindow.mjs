@@ -13,7 +13,7 @@ const picked=pickImages([
 ]);
 assert.deepEqual(picked.map(p=>p.alt),['첫 사진','Photo two.png','Dunk.gif']);
 assert.ok(picked.every(p=>p.src.startsWith('https://thumb.wikimedia.org/')));
-assert.equal(pickImages(Array.from({length:30},(_,i)=>item(`File:P${i}.jpg`))).length,12);
+assert.equal(pickImages(Array.from({length:40},(_,i)=>item(`File:P${i}.jpg`))).length,32);
 assert.deepEqual(pickImages(undefined),[]);
 
 const calls=[];let restStatus=200,restItems=[];
@@ -32,6 +32,7 @@ const rest=calls.at(-1);assert.equal(rest.hostname,'ko.wikipedia.org');assert.eq
 restStatus=404;assert.deepEqual(await imageList('ko','없는문서'),[]);
 restStatus=500;await assert.rejects(()=>imageList('ko','농구'));
 restStatus=200;
+restItems=[item('File:Shot_1.jpg'),item('File:Shot_2.jpg')];   // 정보창이 열리면 원문·이미지를 미리 받아 둔다 (피드백 11/30-3)
 
 // ── 작은 DOM 흉내: 실제 정보창·보기 창·메모 모듈을 그대로 불러 클릭과 키 입력을 흘려 보낸다 ──
 class Element {
@@ -73,7 +74,7 @@ store.set('webglobe3',JSON.stringify({c:cells.join(''),n:[{t:'농구',lang:'ko',
 assert.equal(load(),true);
 const contacts=[],chosen=[];
 const results=createResults({onChoose:(from,c)=>chosen.push([from.t,c.t]),onFirstContact:n=>contacts.push(n.t)});
-const memo=createMemo({delay:30});
+const memo=createMemo();
 const here=()=>core.state.nodes.find(n=>n.t==='농구'&&core.state.here===a);
 const arrive=()=>{results.arrive();memo.show(core.state.nodes.find(n=>n.t==='농구'&&core.state.here===a));};
 const settle=()=>new Promise(resolve=>setTimeout(resolve,40));
@@ -91,7 +92,7 @@ assert.equal($('resultActions').hidden,false);assert.equal($('story').hidden,fal
 assert.equal($('familyTitle').textContent,'“농구”의 가족들');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(html.includes('<p id="familyRule">문서에 연결된 단어들이 가족으로 나타난다. 만나고 싶은 가족을 선택하라.</p>'));
-for(const gone of ['openStory','id="again"','interestPanel','embedWiki','memoToggle','메모 저장'])assert.equal(html.includes(gone),false,gone);
+for(const gone of ['openStory','id="again"','interestPanel','embedWiki','memoToggle','자동 저장'])assert.equal(html.includes(gone),false,gone);
 assert.equal(focused,$('story'));assert.deepEqual(contacts,['농구']);
 await settle();
 assert.equal($('storySummary').textContent,'요약 문장이다. 둘째 문장이다.');
@@ -121,17 +122,19 @@ assert.equal($('storyRetry').hidden,false);assert.match($('familyGuide').textCon
 globalThis.fetch=realFetch;$('storyRetry').fire('click');await settle();
 assert.equal($('storyRetry').hidden,true);assert.equal(names().length,3);
 
-// 6) 하트·메모: 입력 뒤 잠시 있다가 자동 저장, 정보창을 닫을 때도 저장
+// 6) 하트·메모: 메모는 [저장]을 눌러야 저장된다 (피드백 11/30-4)
 $('heart').fire('click');assert.equal(getInterest(here()).heart,true);assert.equal($('heart').attrs['aria-pressed'],'true');assert.equal($('heart').textContent,'♥');
 $('memoText').value='첫 메모';$('memoText').fire('input');assert.equal(getInterest(here()).memo,'');assert.equal($('memoCount').textContent,'4/500');
-await settle();assert.equal(getInterest(here()).memo,'첫 메모');
-// 7) 보기 창: 원문 → 이미지로 교체, 한 번에 하나
-restItems=[item('File:Shot_1.jpg'),item('File:Shot_2.jpg')];
+assert.equal($('memoSave').disabled,false);assert.match($('memoStatus').textContent,/저장하지 않은 메모/);
+await settle();assert.equal(getInterest(here()).memo,'','no autosave any more');
+$('memoSave').fire('click');assert.equal(getInterest(here()).memo,'첫 메모');assert.equal($('memoSave').disabled,true);assert.equal($('memoStatus').textContent,'메모를 저장했다.');
+// 7) 보기 창: 원문 → 이미지로 교체, 한 번에 하나 (원문은 정보창이 열릴 때 이미 불러 두었다)
+assert.match($('wikiFrame').src,/\?useformat=mobile$/,'article preloaded when the info window opened');
 $('openWiki').fire('click');
 assert.equal($('viewer').hidden,false);assert.match($('wikiFrame').src,/^https:\/\/ko\.wikipedia\.org\/wiki\/.*\?useformat=mobile$/);
 assert.equal($('wikiFrame').hidden,false);assert.equal($('viewerExternal').textContent,'새 탭으로 열기');assert.equal($('openWiki').attrs['aria-expanded'],'true');
 $('openImages').fire('click');
-assert.equal($('wikiFrame').src,undefined,'only one overlay at a time');assert.equal($('wikiFrame').hidden,true);
+assert.equal($('wikiFrame').hidden,true,'only one overlay at a time (the article stays preloaded, hidden)');
 assert.equal($('openWiki').attrs['aria-expanded'],'false');assert.equal($('openImages').attrs['aria-expanded'],'true');
 assert.match($('viewerExternal').href,/^https:\/\/www\.google\.com\/search\?q=/);assert.equal($('viewerExternal').textContent,'구글 이미지');
 await settle();assert.equal($('imageGrid').hidden,false);assert.equal($('imageGrid').children.length,2);
@@ -139,16 +142,16 @@ $('openImages').fire('click');assert.equal($('viewer').hidden,true,'pressing the
 restStatus=404;restItems=[];$('openImages').fire('click');await settle();   // 캐시되어 있어 다시 받지 않는다
 assert.equal($('imageGrid').children.length,2);
 $('viewerClose').fire('click');assert.equal($('viewer').hidden,true);assert.equal(focused,$('openImages'));
-// 8) Esc: 정보창과 보기 창이 함께 닫히고, 쓰던 메모가 저장된다
+// 8) Esc: 정보창과 보기 창이 함께 닫히고, [저장]을 누르지 않은 메모는 남지 않는다
 $('openWiki').fire('click');assert.equal($('viewer').hidden,false);
-$('memoText').value='닫기 직전 메모';$('memoText').fire('input');   // 기다리지 않고 바로 닫는다
+$('memoText').value='닫기 직전 메모';$('memoText').fire('input');
 press('Escape');
-assert.equal($('resultActions').hidden,true);assert.equal($('viewer').hidden,true);assert.equal($('wikiFrame').src,undefined);
-assert.equal(getInterest(here()).memo,'닫기 직전 메모');
+assert.equal($('resultActions').hidden,true);assert.equal($('viewer').hidden,true);assert.equal($('wikiFrame').hidden,true);
+assert.equal(getInterest(here()).memo,'첫 메모');
 // 9) 다시 열면 저장한 하트·메모가 그대로 보인다
-results.openStory();assert.equal($('memoText').value,'닫기 직전 메모');assert.equal($('heart').attrs['aria-pressed'],'true');
-// 10) 외계인을 떠나면 정보창도 보기 창도 닫히고 메모가 저장된다
-$('openImages').fire('click');$('memoText').value='떠나기 전 메모';$('memoText').fire('input');
+results.openStory();assert.equal($('memoText').value,'첫 메모');assert.equal($('heart').attrs['aria-pressed'],'true');
+// 10) 외계인을 떠나면 정보창도 보기 창도 닫힌다. 저장한 메모만 남는다
+$('openImages').fire('click');$('memoText').value='떠나기 전 메모';$('memoText').fire('input');$('memoSave').fire('click');
 jumpTo(b);arrive();
 assert.equal($('resultActions').hidden,true);assert.equal($('viewer').hidden,true);
 jumpTo(a);
@@ -159,6 +162,6 @@ hideResults();assert.equal($('resultActions').hidden,true);arrive();assert.equal
 // 12) 메모 저장 실패는 짧게 알린다
 results.openStory();arrive();
 globalThis.localStorage={getItem:()=>null,setItem(){throw new Error('quota');}};
-$('memoText').value='저장 안 됨';$('memoText').fire('input');await settle();
+$('memoText').value='저장 안 됨';$('memoText').fire('input');$('memoSave').fire('click');
 assert.match($('memoStatus').textContent,/메모를 저장하지 못했다/);
-console.log('PASS: image filter and fetch, auto-open only on arrival, first contact once, closed window stays closed until clicked, reroll avoids shown family, hover-line cards, heart/memo autosave and failure notice, one overlay at a time, Esc/leave/new journey close overlay.');
+console.log('PASS: image filter and fetch, auto-open only on arrival, first contact once, closed window stays closed until clicked, reroll avoids shown family, hover-line cards, heart/memo save button and failure notice, one overlay at a time, Esc/leave/new journey close overlay.');

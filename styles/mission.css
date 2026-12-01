@@ -10,7 +10,7 @@
 
 /* radio window */
 .d-radio {position:fixed;z-index:30;left:50%;bottom:20px;transform:translateX(-50%);
-  width:min(560px,calc(100vw - 32px));min-height:104px;padding:14px 52px 30px 86px;cursor:pointer;
+  width:min(560px,calc(100vw - 32px));min-height:124px;padding:14px 52px 38px 86px;cursor:pointer;
   background:var(--bg);border:2px solid var(--ui);box-shadow:4px 4px 0 #0b0b10, inset 0 0 0 2px #22222b;}
 .d-radio::before {content:'';position:absolute;left:14px;top:14px;width:56px;height:56px;
   background:repeating-linear-gradient(0deg,#22222b 0 2px,transparent 2px 4px),#1d2a30;border:2px solid var(--ui);}
@@ -20,12 +20,15 @@
 .d-label {color:var(--node);margin-right:8px;}
 .d-step {position:absolute;right:12px;top:10px;color:var(--ui);font-family:'Galmuri11',monospace;font-size:12px;}
 .d-text {display:inline;line-height:1.7;}
-.d-more {position:absolute;right:16px;bottom:8px;color:var(--ui);animation:d-blink .8s steps(2) infinite;}
+.d-more {position:absolute;right:10px;bottom:6px;padding:2px 10px;font-size:12px;border:2px solid var(--ui);background:var(--ui);color:var(--bg);animation:d-next 1s steps(2) infinite;}
+.d-more:hover {background:var(--fg);border-color:var(--fg);color:var(--bg);}
+@keyframes d-next {50%{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ui);}}
 .d-more[hidden] {display:none;}
-.d-skip {position:absolute;left:86px;bottom:6px;border:0;padding:0;background:none;color:#9aa7ae;
-  font-family:'Galmuri11',monospace;font-size:12px;text-decoration:underline;}
-.d-skip:hover {background:none;color:var(--fg);}
+.d-skip {position:absolute;left:86px;bottom:8px;border:2px solid var(--dim);padding:2px 10px;background:none;color:#9aa7ae;
+  font-family:'Galmuri11',monospace;font-size:12px;}
+.d-skip:hover {background:none;color:var(--fg);border-color:var(--fg);}
 .d-radio.d-notice {cursor:default;min-height:88px;padding-bottom:16px;}
+.d-radio.d-notice .d-more,.d-radio.d-notice .d-skip {display:none;}
 @media(max-width:600px){.d-radio {padding-left:16px;}.d-radio::before,.d-icon {display:none;}.d-skip {left:16px;}}
 
 /* side panel tools */
@@ -191,7 +194,17 @@ body.results-open .result-stars {display:block;}
 .d-continue:hover {background:var(--fg);border-color:var(--fg);}
 
 /* wanderer */
-.d-wanderer {position:fixed;z-index:3;transform:translate(-50%,-100%);}
+.d-wanderer {position:fixed;z-index:3;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;}
+.d-wbody canvas {filter:hue-rotate(var(--w-hue,0deg)) drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #b9a3ff);}
+.d-wcall {order:-1;margin-bottom:4px;padding:2px 8px;background:#b9a3ff;color:var(--bg);font:12px 'Galmuri11',monospace;white-space:nowrap;
+  animation:d-call 1s steps(2) infinite;pointer-events:none;position:relative;}
+.d-wcall::after {content:'';position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:3px solid transparent;border-top-color:#b9a3ff;}
+@keyframes d-call {50%{transform:translateY(-3px);}}
+.d-wring {position:absolute;left:50%;bottom:-4px;width:70%;height:10px;transform:translateX(-50%);border:2px solid #b9a3ff;border-radius:50%;
+  animation:d-ring 1.2s ease-out infinite;pointer-events:none;}
+@keyframes d-ring {from{opacity:1;transform:translateX(-50%) scale(.6);}to{opacity:0;transform:translateX(-50%) scale(1.6);}}
+.d-wanderer[hidden] {display:none;}
+.d-wanderer.met .d-wcall,.d-wanderer.met .d-wring {display:none;}
 .d-wbody {display:block;border:0;padding:0;background:none;cursor:pointer;animation:d-bob .52s steps(2) infinite;}
 .d-wbody:hover {background:none;filter:brightness(1.2);}
 .d-wbody canvas {display:block;image-rendering:pixelated;}
@@ -203,7 +216,7 @@ body.results-open .result-stars {display:block;}
 
 /* world.css styles every <canvas> as the full-screen globe; keep D's small sprites in place */
 .d-wbody canvas, .d-hero canvas {position:static;inset:auto;cursor:inherit;}
-.d-wbody canvas {width:48px;height:48px;}
+.d-wbody canvas {width:48px;height:48px;}   /* 실제 크기는 wanderer.js가 확대 정도에 맞춘다 */
 .d-hero canvas {width:96px;height:120px;}
 
 /* briefing (before the game) */
@@ -257,3 +270,30 @@ body.results-open .result-stars {display:block;}
 .c-heart.on {color:#ff8fb1;}
 .c-memo {margin-top:3px;color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;}
 .c-empty {margin-bottom:14px;color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;}
+
+/* 승진 배너 + 작은 외계인 말풍선 (피드백 11/30-7) */
+.d-promo {position:fixed;z-index:35;left:50%;top:calc(var(--top-h,56px) + 14px);transform:translateX(-50%);display:flex;gap:14px;align-items:center;
+  min-width:min(360px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:12px 18px;background:var(--bg);border:2px solid #ffe066;
+  box-shadow:4px 4px 0 #0b0b10,0 0 0 2px #0b0b10,0 0 24px #ffe06655;pointer-events:none;}
+.d-promo.show {animation:d-promo-in .5s steps(5);}
+@keyframes d-promo-in {from{transform:translate(-50%,-24px);opacity:0;}to{transform:translate(-50%,0);opacity:1;}}
+.d-promo canvas {position:static;inset:auto;width:48px;height:60px;flex:none;image-rendering:pixelated;animation:d-bob 1s steps(2) infinite;}
+.d-promo small {display:block;color:#ffe066;font:12px 'Galmuri11',monospace;letter-spacing:.1em;}
+.d-promo strong {display:block;font-weight:normal;font-size:20px;color:var(--fg);margin:2px 0;}
+.d-promo p {margin:0;color:#9aa7ae;font:12px/1.5 'Galmuri11',monospace;}
+.d-promo em {display:block;margin-top:4px;font-style:normal;color:var(--ui);font:12px/1.6 'Galmuri11',monospace;}
+.d-cheer {position:fixed;z-index:12;translate:calc(-100% - 6px) calc(-100% - 22px);   /* translate 속성: 통통 튀는 animation(transform)과 겹쳐도 자리가 유지된다 */
+  padding:6px 10px;background:#ffe066;color:var(--bg);
+  font:12px/1.4 'Galmuri11',monospace;white-space:nowrap;pointer-events:none;animation:d-call 1s steps(2) infinite;}
+.d-cheer::after {content:'';position:absolute;right:12px;bottom:-6px;border:3px solid transparent;border-top-color:#ffe066;}
+body.results-open .d-promo,body.results-open .d-cheer {display:none!important;}
+
+/* 결과 화면: '행성계' 버튼을 눌러 보도록 깜빡이는 안내 (피드백 11/30-9) + 누른 뒤 이동 중 표시 (피드백 11/30-10) */
+.f-exit-hint {position:absolute;right:18px;bottom:62px;z-index:2;max-width:220px;margin:0;padding:6px 10px;background:var(--bg);border:2px solid var(--node);
+  color:var(--fg);font:12px/1.5 'Galmuri11',monospace;text-align:right;pointer-events:none;animation:d-call 1s steps(2) infinite;}
+.f-exit-hint b {font-weight:normal;color:var(--node);}
+.f-exit {animation:d-exit 1.2s steps(2) infinite;}
+.f-exit:disabled {animation:none;opacity:1;cursor:wait;}
+@keyframes d-exit {50%{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--node);}}
+body.leaving::after {content:'행성계로 이동 중…';position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#16161ccc;color:var(--fg);font:14px 'Galmuri11',monospace;}
+@media(max-width:700px){.f-exit-hint {right:8px;bottom:48px;max-width:180px;font-size:11px;}}

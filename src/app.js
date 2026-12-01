@@ -13,7 +13,7 @@ import {showChain,setStatus,setJourneyBusy,bindSearch,bindRouteList} from './ui/
 import {emit} from './core/events.js';
 import {createMission} from './ui/mission.js';
 import {createFootsteps} from './ui/sound.js';
-import {PLANETS,setPlanet,isUnlocked} from './core/planets.js';
+import {setPlanet,isUnlocked} from './core/planets.js';
 import {createHome} from './ui/home.js';
 
 // 행성계(홈화면) ↔ 행성. 주소의 ?planet=번호 가 열린 행성이면 그 행성을 탐험하고, 아니면 행성계를 보여 준다.
@@ -25,7 +25,7 @@ function planetUrl(id) {
   return url.href;
 }
 const asked=Number(new URLSearchParams(location.search).get('planet'));
-if(PLANETS.some(p=>p.id===asked)&&isUnlocked(store,asked)){setPlanet(asked);startGame();}
+if(isUnlocked(store,asked)&&setPlanet(asked,store)){startGame();}
 else createHome({storage:store,onEnter:id=>location.assign(planetUrl(id))});
 
 function startGame() {
