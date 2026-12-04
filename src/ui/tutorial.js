@@ -63,7 +63,7 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE}) {
   // waits for a 출발 that lands next to a first alien
   async function firstAlien() {
     radio.setStep('1/4');radio.spot(HOOKS.input);
-    radio.line('관심사를 입력하라. 그 단어의 외계인이 나타난다.',{click:false});
+    radio.line('관심사를 입력하면 그 단어의 이름을 가진 새 행성이 만들어진다.',{click:false});
     $('#q')?.focus();
     for(;;) {
       let message='';
@@ -160,6 +160,8 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE}) {
     await guard(radio.line('훈련 종료. 계급: 견습 우주인.'));
     await guard(radio.line('외계인을 많이 만날수록 계급이 오른다. 다양한 외계인과 접촉하도록.'));
     await guard(radio.line('계급은 만난 외계인 수로 정해진다. 같은 외계인은 한 번만 센다. 현재 계급은 화면 위쪽 게이지에서 확인하라.'));
+    await guard(radio.line('새 단어를 직접 입력하면 새 행성이 만들어진다. 추천 단어를 고르면 지금 행성의 루트가 이어진다.'));
+    await guard(radio.line('탐험을 마치면 ‘행성계로 돌아가기’를 눌러 내 행성계와 전체 기록을 확인하라.'));
   }
 
   function skip() { skipped?.resolve(SKIP); }

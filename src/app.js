@@ -13,22 +13,59 @@ import {showChain,setStatus,setJourneyBusy,bindSearch,bindRouteList} from './ui/
 import {emit} from './core/events.js';
 import {createMission} from './ui/mission.js';
 import {createFootsteps} from './ui/sound.js';
-import {setPlanet,isUnlocked} from './core/planets.js';
+import {setPlanet,createPlanet,renamePlanet,currentPlanet} from './core/planets.js';
 import {createHome} from './ui/home.js';
+import {restoreSharedGalaxy} from './core/share.js';
 
 // 행성계(홈화면) ↔ 행성. 주소의 ?planet=번호 가 열린 행성이면 그 행성을 탐험하고, 아니면 행성계를 보여 준다.
 // 탐험을 마치면 다시 행성계로 돌아온다 (팀 결정: 홈화면이 마지막 화면으로 이어지는 수미상관 구조)
 const store=(()=>{try{return localStorage;}catch{return null;}})();
-function planetUrl(id) {
+const idleWarning=document.createElement('aside');
+idleWarning.id='idle-warning';idleWarning.hidden=true;idleWarning.setAttribute('role','status');idleWarning.setAttribute('aria-live','assertive');
+idleWarning.innerHTML='<div class="idle-warning-card"><strong>10초 후 행성계가 초기화됩니다</strong><p>활동이 없어 곧 초기 화면으로 돌아갑니다.<br>초기화를 원하지 않으면 마우스를 움직여 주세요.</p><span class="idle-count"><b>10</b>초</span></div>';
+document.body.append(idleWarning);
+function planetUrl(id,mode='') {
   const url=new URL(location.href);
+  url.search='';
   if(id)url.searchParams.set('planet',id);else url.searchParams.delete('planet');
+  if(mode)url.searchParams.set(mode,'');
   return url.href;
 }
-const asked=Number(new URLSearchParams(location.search).get('planet'));
-if(isUnlocked(store,asked)&&setPlanet(asked,store)){startGame();}
-else createHome({storage:store,onEnter:id=>location.assign(planetUrl(id))});
+function resetApp() {
+  try { for(let i=(store?.length??0)-1;i>=0;i--){const key=store.key(i);if(key&&(key.startsWith('umm.')||key.startsWith('webglobe')))store.removeItem(key);} } catch {}
+  location.assign(planetUrl(null));
+}
+let idleTimer,countdownTimer;
+function installIdleReset() {
+  const counter=idleWarning.querySelector('.idle-count b');
+  function warn() {
+    let remaining=10;idleWarning.hidden=false;counter.textContent=String(remaining);
+    countdownTimer=setInterval(()=>{
+      remaining-=1;
+      if(remaining<=0){clearInterval(countdownTimer);resetApp();return;}
+      counter.textContent=String(remaining);
+      idleWarning.querySelector('.idle-warning-card > strong').textContent=`${remaining}초 후 행성계가 초기화됩니다`;
+    },1000);
+  }
+  const reset=()=>{
+    clearTimeout(idleTimer);clearInterval(countdownTimer);idleWarning.hidden=true;
+    idleWarning.querySelector('.idle-warning-card > strong').textContent='10초 후 행성계가 초기화됩니다';
+    counter.textContent='10';idleTimer=setTimeout(warn,50_000);
+  };
+  ['pointerdown','pointermove','keydown','touchstart','wheel'].forEach(type=>addEventListener(type,reset,{passive:true}));reset();
+}
+await restoreSharedGalaxy(store);
+installIdleReset();
+const params=new URLSearchParams(location.search),asked=Number(params.get('planet'));
+if(params.has('new')) {
+  const draft=createPlanet('',store);
+  if(draft&&setPlanet(draft.id,store))startGame({draft:true});
+  else createHome({storage:store,onEnter:id=>location.assign(planetUrl(id)),onCreate:()=>location.assign(planetUrl(null,'new')),onReset:resetApp});
+} else if(setPlanet(asked,store)) {
+  startGame({initialQuery:params.get('start')||''});
+} else createHome({storage:store,onEnter:id=>location.assign(planetUrl(id)),onCreate:()=>location.assign(planetUrl(null,'new')),onReset:resetApp});
 
-function startGame() {
+function startGame({draft=false,initialQuery=''}={}) {
   load();
   loadInterests();
   const memo=createMemo();
@@ -65,7 +102,7 @@ function startGame() {
     // 출발이 실패해 캐릭터가 원래 외계인 앞으로 돌아와도 하트·메모가 그 외계인에 다시 이어지게 한다
     onFinish(){setJourneyBusy(false);memo.show(state.nodes.find(n=>nodeCell(n)===state.here));emit('journeyEnd');},
   });
-  const mission=createMission({startJourney:(title,lang)=>journey.run(title,lang),onHome:()=>location.assign(planetUrl(null))});
+  const mission=createMission({startJourney:startNewPlanet,onHome:()=>location.assign(planetUrl(null))});
   const navigation=createNavigation({project,onArrive(){footsteps.step();arrive();},onMessage:setStatus});
   // 서 있는 외계인을 클릭하면 이야기 창을 연다. 다른 곳은 원래대로 걸어간다.
   bindInput({walkTo:cell=>results.isAlienHere(cell)?results.openStory():navigation.walkTo(cell)});
@@ -87,7 +124,8 @@ function startGame() {
   }
   addEventListener('pagehide',flushMovementSave);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flushMovementSave();});
-  bindSearch(journey.run);
+  bindSearch(startNewPlanet);
+  if(initialQuery)setTimeout(()=>journey.run(initialQuery,new URLSearchParams(location.search).get('lang')||(/[ㄱ-ㅎ가-힣]/.test(initialQuery)?'ko':'en')),0);
   function frame(time) {
     const {follow,canStep}=tickAnimation(time);
     if(follow)followWalker(follow);
@@ -112,4 +150,16 @@ function startGame() {
     const node=state.nodes[index];
     if(!node.d){updateNodeDescription(index,await describe(node.lang,node.t));showChain();}
   });
+
+  async function startNewPlanet(query,lang) {
+    const word=String(query||'').trim();if(!word)return;
+    lang=lang||(/[ㄱ-ㅎ가-힣]/.test(word)?'ko':'en');
+    if(draft) {
+      draft=false;renamePlanet(currentPlanet().id,word,store);
+      return journey.run(word,lang);
+    }
+    const made=createPlanet(word,store);if(!made)return;
+    const url=new URL(planetUrl(made.id));url.searchParams.set('start',word);url.searchParams.set('lang',lang);
+    location.assign(url.href);
+  }
 }

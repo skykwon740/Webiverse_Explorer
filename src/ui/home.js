@@ -1,13 +1,14 @@
 // 홈화면 = 행성계 (팀 결정: 홈화면 · 잠금된 새로운 행성 · 행성마다 진행도 · 행성계 마지막 페이지).
 // 처음 들어올 때와 탐험을 마친 뒤에 같은 화면을 본다. 행성에는 지금까지 걸어온 길이 무늬로 남는다.
 import {createStarfield} from './stars.js';
-import {planetList,isUnlocked,metOn,canAddPlanet,addPlanet} from '../core/planets.js';
+import {planetList,metOn,previewPlanet} from '../core/planets.js';
 import {readPlanetMap} from '../core/planet-map.js';
 import {RANKS,rankOf,gaugeSegments} from '../core/ranks.js';
 import {cellOf,cellVec,ll} from '../core/grid.js';
 
 const SIZE=64;                                    // 행성 그림 한 변(픽셀). 화면에서는 크게 늘려 픽셀이 보이게 그린다
 const RAD=Math.PI/180;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LIGHT=(()=>{const v=[-0.45,0.55,0.7],m=Math.hypot(...v);return v.map(x=>x/m);})();   // 렌더러와 같은 빛 방향
 const LOCK=['..xxxx..','.x....x.','.x....x.','xxxxxxxx','xxxooxxx','xxxooxxx','xxxxxxxx'];
 
@@ -61,49 +62,46 @@ export function orbitPoint(orbit,t) {
   return {x:orbit.rx*Math.cos(a),y:orbit.ry*front,scale:.78+.22*depth,z:Math.round(depth*100),light:.7+.3*depth};
 }
 
-export function createHome({storage,onEnter}) {
+export function createHome({storage,onEnter,onCreate,onReset}) {
   document.body.classList.add('at-home');
   const root=document.createElement('main');
   root.id='home';root.setAttribute('aria-labelledby','homeTitle');
   root.innerHTML=`<canvas class="home-stars" aria-hidden="true"></canvas>
-    <h1 id="homeTitle">행성계</h1>
-    <p class="home-hint">탐험할 행성을 선택하라. 행성에 마우스를 올리면 멈춘다.</p>
-    <div class="home-system"><div class="home-space"><span class="home-sun" aria-hidden="true"></span><ol class="home-planets"></ol></div></div>`;
+    <h1 id="homeTitle">내 행성계</h1>
+    <p class="home-hint">새 단어를 탐험해 나만의 행성을 만들어보세요.</p>
+    <div class="home-system"><div class="home-space"><span class="home-sun" aria-hidden="true"></span><ol class="home-planets"></ol></div></div>
+    <section class="home-summary" aria-label="탐험 통계"></section>
+    <div class="home-actions"><button type="button" class="home-share">내 행성계 공유하기</button></div>
+    <button type="button" class="home-reset">다시 시작하기</button>
+    <section class="home-share-modal" hidden role="dialog" aria-modal="true" aria-label="행성계 공유"></section>`;
   document.body.append(root);
   const list=root.querySelector('.home-planets'),space=root.querySelector('.home-space'),system=root.querySelector('.home-system'),spinning=[];
   const planets=planetList(storage),slots=[];
   for(const planet of planets) {
-    const open=isUnlocked(storage,planet.id),met=metOn(storage,planet.id),rank=rankOf(met).rank;
+    const met=metOn(storage,planet.id),rank=rankOf(met).rank;
     const item=document.createElement('li'),button=document.createElement('button');
     button.type='button';button.className='home-planet';button.dataset.id=String(planet.id);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;canvas.setAttribute('aria-hidden','true');
     button.append(canvas);
     // 잠금 조건에는 바로 앞 행성 이름을 표시한다.
-    button.insertAdjacentHTML('beforeend',open
-      ?`<b>${planet.name}</b><span class="home-rank">${rank.name}</span>${meter(met)}`
-      :`<b>${planet.name}</b><span class="home-lock">잠김</span><small>${planets[planets.indexOf(planet)-1]?.name}에서 ‘${RANKS.at(-1).name}’ 달성 시 개방</small>`);
-    if(open)button.addEventListener('click',()=>onEnter(planet.id));
-    else button.setAttribute('aria-disabled','true');
-    const map=open?readPlanetMap(storage,planet.id):undefined;
-    drawPlanet(canvas,planet,map,!open);
-    spinning.push({canvas,planet,map,locked:!open,speed:5+planet.id%3*1.5});
+    const tier=RANKS.length-rankOf(met).index;
+    button.insertAdjacentHTML('beforeend',`<b>${esc(planet.name)}</b><span class="home-rank"><b class="home-grade">${tier}급</b><span>${esc(rank.name)}</span></span>${meter(met)}`);
+    button.addEventListener('click',()=>onEnter(planet.id));
+    const map=readPlanetMap(storage,planet.id);
+    drawPlanet(canvas,planet,map);
+    spinning.push({canvas,planet,map,locked:false,speed:5+planet.id%3*1.5});
     item.className='home-slot';item.append(button);list.append(item);slots.push(item);
   }
-  // [+ 새 행성]: 마지막 행성에서 '행성의 지배자'가 되면 눌러서 행성을 끝없이 더할 수 있다 (사용자 결정 2026-12-01)
-  // 가장 바깥 궤도를 함께 돈다
-  const addItem=document.createElement('li'),add=document.createElement('button'),last=planets.at(-1);
-  add.type='button';add.className='home-planet home-add';
-  const ready=canAddPlanet(storage);
-  add.innerHTML=`<span class="home-plus" aria-hidden="true">+</span><b>새 행성</b>`+(ready
-    ?`<small>눌러서 새 행성을 만든다</small>`
-    :`<span class="home-lock">잠김</span><small>${last.name}에서 ‘${RANKS.at(-1).name}’ 달성 시 만들 수 있다</small>`);
-  if(ready)add.addEventListener('click',()=>{
-    const made=addPlanet(storage);if(!made)return;
-    root.remove();const again=createHome({storage,onEnter});
-    again.querySelector(`.home-planet[data-id="${made.id}"]`)?.focus();
-  });
-  else add.setAttribute('aria-disabled','true');
-  addItem.className='home-slot';addItem.append(add);list.append(addItem);slots.push(addItem);
+  // When empty, show one dotted placeholder planet beside the sun.
+  if(!planets.length) {
+    const planet=previewPlanet,item=document.createElement('li'),button=document.createElement('button');
+    button.type='button';button.className='home-planet home-placeholder';
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;canvas.setAttribute('aria-hidden','true');
+    drawPlanet(canvas,planet);
+    button.append(canvas);button.insertAdjacentHTML('beforeend','<b>행성을 만들어보세요</b>');
+    button.addEventListener('click',()=>onCreate?.());item.className='home-slot';item.append(button);list.append(item);slots.push(item);
+    spinning.push({canvas,planet,map:{paint:new Map(),here:-1},locked:false,speed:5});
+  }
 
   // 궤도 그리기 + 화면에 맞게 줄이기
   const layout=orbitLayout(slots.length);
@@ -156,5 +154,24 @@ export function createHome({storage,onEnter}) {
   }
   const stars=root.querySelector('.home-stars');
   createStarfield(stars);   // 탐험 결과 화면과 같은 별밭 (일부 반짝임)
+  const missions=planets.map(p=>{try{return JSON.parse(storage?.getItem(`umm.mission@${p.id}`))?.met??[];}catch{return[];}});
+  const totalMet=missions.reduce((sum,met)=>sum+new Set(met).size,0);
+  const rankCount=planets.filter(p=>rankOf(metOn(storage,p.id)).index===RANKS.length-1).length;
+  root.querySelector('.home-summary').innerHTML=`<div><b>${totalMet}</b><span>만난 외계인</span></div><div><b>${planets.length}</b><span>생성된 행성 개수</span></div><div><b>${rankCount}</b><span>정복한 행성 개수<small>1급이 된 행성 수</small></span></div>`;
+  const modal=root.querySelector('.home-share-modal');
+  root.querySelector('.home-share').addEventListener('click',async()=>{
+    modal.hidden=false;modal.innerHTML='<div class="home-share-card"><button type="button" class="home-share-close" aria-label="닫기">×</button><h2>내 행성계 공유하기</h2><div class="home-qr" aria-label="공유 QR 코드"></div><label for="home-share-link">공유 링크</label><div class="home-link-row"><input id="home-share-link" readonly><button type="button" class="home-copy">링크 복사</button></div><p class="home-share-status" role="status"></p></div>';
+    const link=modal.querySelector('input'),status=modal.querySelector('.home-share-status'),qr=modal.querySelector('.home-qr');
+    try {
+      const {makeShareUrl,renderQr}=await import('../core/share.js');
+      link.value=await makeShareUrl(storage);await renderQr(qr,link.value);
+    } catch {
+      qr.classList.add('error');qr.textContent='QR 코드를 표시할 수 없습니다.';
+      status.textContent='QR 생성에 실패했습니다. 링크를 복사해 공유해주세요.';
+    }
+    modal.querySelector('.home-copy').onclick=async()=>{try{await navigator.clipboard.writeText(link.value);status.textContent='링크를 복사했습니다.';}catch{link.select();status.textContent='링크를 선택해 복사해주세요.';}};
+    modal.querySelector('.home-share-close').onclick=()=>{modal.hidden=true;};
+  });
+  root.querySelector('.home-reset').addEventListener('click',()=>onReset?.());
   return root;
 }

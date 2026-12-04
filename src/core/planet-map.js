@@ -5,20 +5,17 @@ import {PLAN,ROAD,BLDG,ENTERED,routeColor} from './state.js';
 import {storageKey} from './planets.js';
 
 const PAINTED=new Set([PLAN,ROAD,BLDG,ENTERED]);
-const UNROUTED='#45acd4';   // 루트 정보가 없는 옛 저장의 길: 렌더러와 같은 UI 색
 export function readPlanetMap(storage,id) {
   const empty={paint:new Map(),here:-1};
   try {
     const s=JSON.parse(storage?.getItem(storageKey('webglobe3',id)));
     if(!s||typeof s.c!=='string'||s.c.length!==CELL_COUNT)return empty;
     const journeys=Array.isArray(s.j)?s.j:[];
-    const colorOf=root=>/^#[\da-f]{6}$/i.test(journeys[root]?.color??'')?journeys[root].color:routeColor(root);
+    const planetColor=routeColor(Math.max(0,id-1));
     const paint=new Map();
     for(let c=0;c<CELL_COUNT;c++) {
       if(!PAINTED.has(+s.c[c]))continue;
-      const first=Array.isArray(s.cs?.[c])?s.cs[c][0]:undefined;
-      const root=Number.isInteger(first)?first:Number.isInteger(s.cr?.[c])?s.cr[c]:-1;
-      paint.set(c,root>=0?colorOf(root):UNROUTED);
+      paint.set(c,planetColor);
     }
     const here=Number.isInteger(s.h)&&s.h>=0&&s.h<CELL_COUNT?s.h:-1;
     return {paint,here};
