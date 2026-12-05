@@ -23,7 +23,10 @@ export function createWanderer({canAppear,onMeet,onFollow,demo=false}) {
   // Clicking the wanderer immediately starts a new planet from its word.
   root.innerHTML=`<span class="d-wcall" aria-hidden="true">눌러 새 행성 만들기</span><span class="d-wring" aria-hidden="true"></span>
     <button type="button" class="d-wbody" aria-label="떠돌이 외계인으로 새 행성 만들기"><canvas width="48" height="48"></canvas></button>`;
-  document.body.append(root);
+  // 창(정보창·보기 창·오른쪽 패널·상단 바)보다 아래에 깐다: 같은 z-index 1인 #side보다 앞에 넣어 패널이 덮고,
+  // z-index 2 이상인 정보창·보기 창·상단 바도 덮는다 (피드백 27: 정보창 위로 겹쳐 나오지 않게)
+  const side=document.getElementById('side');
+  if(side)document.body.insertBefore(root,side);else document.body.append(root);
   const canvas=root.querySelector('canvas');
   // 떠돌이도 그 행성 외계인 색을 따른다
   const hue=currentPlanet()?.alien?.hue||0;if(hue)canvas.style.setProperty('--w-hue',hue+'deg');

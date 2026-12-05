@@ -18,18 +18,17 @@
 .d-icon-b {fill:var(--ui);} .d-icon-o {fill:var(--node);animation:d-blink 1.2s steps(2) infinite;}
 @keyframes d-blink {50%{opacity:.35;}}
 .d-label {color:var(--node);margin-right:8px;}
-.d-step {position:absolute;right:12px;top:10px;color:var(--ui);font-family:'Galmuri11',monospace;font-size:12px;}
+.d-step {position:absolute;right:46px;top:13px;color:var(--ui);font-family:'Galmuri11',monospace;font-size:12px;}
 .d-text {display:inline;line-height:1.7;}
 .d-more {position:absolute;right:10px;bottom:6px;padding:2px 10px;font-size:12px;border:2px solid var(--ui);background:var(--ui);color:var(--bg);animation:d-next 1s steps(2) infinite;}
 .d-more:hover {background:var(--fg);border-color:var(--fg);color:var(--bg);}
 @keyframes d-next {50%{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ui);}}
 .d-more[hidden] {display:none;}
-.d-skip {position:absolute;left:86px;bottom:8px;border:2px solid var(--dim);padding:2px 10px;background:none;color:#9aa7ae;
-  font-family:'Galmuri11',monospace;font-size:12px;}
-.d-skip:hover {background:none;color:var(--fg);border-color:var(--fg);}
+/* 튜토리얼 닫기: 오른쪽 위 X (.x-close). 단계 표시(1/4)는 그 왼쪽 */
+.d-skip {position:absolute;right:8px;top:8px;}
 .d-radio.d-notice {cursor:default;min-height:88px;padding-bottom:16px;}
 .d-radio.d-notice .d-more,.d-radio.d-notice .d-skip {display:none;}
-@media(max-width:600px){.d-radio {padding-left:16px;}.d-radio::before,.d-icon {display:none;}.d-skip {left:16px;}}
+@media(max-width:600px){.d-radio {padding-left:16px;}.d-radio::before,.d-icon {display:none;}}
 
 /* side panel tools */
 .d-tools {display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 12px;border-top:2px solid var(--ui);}
@@ -150,8 +149,9 @@ body.results-open .result-stars {display:block;}
 /* report */
 .d-report {position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;
   background:rgba(6,6,12,.78);}
-.d-card {width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px;
+.d-card {position:relative;width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px;
   background:var(--bg);border:2px solid var(--ui);box-shadow:6px 6px 0 #0b0b10;}
+.d-card .c-close {position:absolute;right:10px;top:10px;}
 .d-card h2 {font:inherit;display:inline-block;color:var(--bg);background:var(--ui);padding:1px 6px;margin-bottom:14px;}
 .d-hero {display:flex;gap:16px;align-items:center;margin-bottom:14px;}
 .d-hero canvas {image-rendering:pixelated;flex:none;animation:d-bob 1.6s steps(2) infinite;}
@@ -194,7 +194,7 @@ body.results-open .result-stars {display:block;}
 .d-continue:hover {background:var(--fg);border-color:var(--fg);}
 
 /* wanderer */
-.d-wanderer {position:fixed;z-index:3;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;}
+.d-wanderer {position:fixed;z-index:1;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;}
 .d-wbody canvas {filter:hue-rotate(var(--w-hue,0deg)) drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #b9a3ff);}
 .d-wcall {order:-1;margin-bottom:4px;padding:2px 8px;background:#b9a3ff;color:var(--bg);font:12px 'Galmuri11',monospace;white-space:nowrap;
   animation:d-call 1s steps(2) infinite;pointer-events:none;position:relative;}
@@ -251,6 +251,7 @@ body.results-open .result-stars {display:block;}
 #meter .step.last {transform:translateX(calc(-100% + 7px));align-items:flex-end;}
 #meter .step-dot {display:flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;
   border:2px solid var(--dim);background:var(--bg);color:var(--dim);font-family:'Galmuri11',monospace;font-size:9px;font-weight:normal;line-height:1;}
+#meter .step-grade {font-weight:normal;color:inherit;margin-right:2px;}
 #meter .step-name {font-family:'Galmuri11',monospace;font-size:10px;line-height:1;white-space:nowrap;color:#6b7b84;}
 #meter .step[data-state="done"] .step-dot {background:var(--ui);border-color:var(--ui);color:var(--bg);}
 #meter .step[data-state="done"] .step-name {color:#9aa7ae;}
@@ -272,21 +273,27 @@ body.results-open .result-stars {display:block;}
 .c-empty {margin-bottom:14px;color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;}
 
 /* 승진 배너 + 작은 외계인 말풍선 (피드백 11/30-7) */
+/* 승진 배너: 위쪽 가운데에 잠깐 떴다 사라진다. 행성의 지배자(.final)만 화면 가운데 + 배경 어둡게 + X로 닫기. 상자 모양은 같다 */
+.d-promo-shade {position:fixed;inset:0;z-index:34;background:rgba(6,6,12,.72);}
 .d-promo {position:fixed;z-index:35;left:50%;top:calc(var(--top-h,56px) + 14px);transform:translateX(-50%);display:flex;gap:14px;align-items:center;
-  min-width:min(360px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:12px 18px;background:var(--bg);border:2px solid #ffe066;
+  min-width:min(360px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:18px 48px 18px 22px;background:var(--bg);border:2px solid #ffe066;
   box-shadow:4px 4px 0 #0b0b10,0 0 0 2px #0b0b10,0 0 24px #ffe06655;pointer-events:none;}
 .d-promo.show {animation:d-promo-in .5s steps(5);}
 @keyframes d-promo-in {from{transform:translate(-50%,-24px);opacity:0;}to{transform:translate(-50%,0);opacity:1;}}
+.d-promo.final {top:50%;transform:translate(-50%,-50%);pointer-events:auto;}
+.d-promo.final.show {animation:d-promo-pop .4s steps(4);}
+@keyframes d-promo-pop {from{transform:translate(-50%,-50%) scale(.8);opacity:0;}to{transform:translate(-50%,-50%) scale(1);opacity:1;}}
 .d-promo canvas {position:static;inset:auto;width:48px;height:60px;flex:none;image-rendering:pixelated;animation:d-bob 1s steps(2) infinite;}
 .d-promo small {display:block;color:#ffe066;font:12px 'Galmuri11',monospace;letter-spacing:.1em;}
 .d-promo strong {display:block;font-weight:normal;font-size:20px;color:var(--fg);margin:2px 0;}
 .d-promo p {margin:0;color:#9aa7ae;font:12px/1.5 'Galmuri11',monospace;}
 .d-promo em {display:block;margin-top:4px;font-style:normal;color:var(--ui);font:12px/1.6 'Galmuri11',monospace;}
+.d-promo-close {position:absolute;right:8px;top:8px;}
 .d-cheer {position:fixed;z-index:12;translate:calc(-100% - 6px) calc(-100% - 22px);   /* translate 속성: 통통 튀는 animation(transform)과 겹쳐도 자리가 유지된다 */
   padding:6px 10px;background:#ffe066;color:var(--bg);
   font:12px/1.4 'Galmuri11',monospace;white-space:nowrap;pointer-events:none;animation:d-call 1s steps(2) infinite;}
 .d-cheer::after {content:'';position:absolute;right:12px;bottom:-6px;border:3px solid transparent;border-top-color:#ffe066;}
-body.results-open .d-promo,body.results-open .d-cheer {display:none!important;}
+body.results-open .d-promo,body.results-open .d-cheer,body.results-open .d-promo-shade {display:none!important;}
 
 /* 결과 화면: '행성계' 버튼을 눌러 보도록 깜빡이는 안내 (피드백 11/30-9) + 누른 뒤 이동 중 표시 (피드백 11/30-10) */
 .f-exit-hint {position:absolute;right:18px;bottom:62px;z-index:2;max-width:220px;margin:0;padding:6px 10px;background:var(--bg);border:2px solid var(--node);

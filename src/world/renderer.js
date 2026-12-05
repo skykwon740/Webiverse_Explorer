@@ -4,7 +4,7 @@ import { state, PLAN, ROAD, BLDG, ENTERED, routeColor, requestRedraw } from '../
 import {camera as view,resizeCamera,setPresentationMode} from './camera.js';
 import {currentPlanet} from '../core/planets.js';
 import {currentRankScore} from '../core/progress.js';
-import {rankOf} from '../core/ranks.js';
+import {rankOf,RANKS} from '../core/ranks.js';
 import {createTrail,advanceTrail,followerSpots,followerCount,helmetColor,tintVisor,shrinkHalf} from './followers.js';
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const fx = document.getElementById('fx'), fctx = fx.getContext('2d');
@@ -69,13 +69,17 @@ const ASTRONAUT=['astronaut','astronaut-walk1','astronaut-walk2'].map(name=>load
 const WALK_FRAME_MS=140;
 const helmetCache=new Map();
 // 계급 색 헬멧: 헬멧 유리 칸만 바꾼 우주인을 색·장면마다 한 번씩 만든다
-function astronautFor(color,frame=0) {
-  const key=color+'|'+frame;
+// 행성의 지배자(맨 위 계급) 왕관: 헬멧 위 빈 세 줄(0~2행, 4~9열)에 금색 픽셀로 얹는다
+const CROWN=[['#ffe066',[[4,0],[6,0],[7,0],[9,0],[4,1],[5,1],[6,1],[7,1],[8,1],[9,1]]],['#f0a83c',[[4,2],[5,2],[6,2],[7,2],[8,2],[9,2]]]];
+function astronautFor(color,frame=0,crown=false) {
+  const key=color+'|'+frame+'|'+crown;
   if(helmetCache.has(key))return helmetCache.get(key);
   const source=ASTRONAUT[frame],c=document.createElement('canvas');c.width=source.width;c.height=source.height;
   const g=c.getContext('2d');g.drawImage(source,0,0);
   const pixels=g.getImageData(0,0,c.width,c.height);pixels.data.set(tintVisor(pixels.data,color));
-  g.putImageData(pixels,0,0);helmetCache.set(key,c);return c;
+  g.putImageData(pixels,0,0);
+  if(crown)for(const [fill,cells] of CROWN){g.fillStyle=fill;for(const [x,y] of cells)g.fillRect(x,y,1,1);}
+  helmetCache.set(key,c);return c;
 }
 // 걷는 동안(남은 걸음이 있거나 방금 한 칸 옮겼을 때)만 두 발을 번갈아 그린다
 function walkFrame(now) {
@@ -269,7 +273,7 @@ function drawSprite(now) {
   // 화면에서 위쪽(먼 쪽)에 선 쪽을 먼저 그려 아래쪽이 위에 겹친다
   const small=followers.length?smallAlien():null;
   followers.filter(q=>!p||q.y<p.y).forEach(q=>stand(small,q));
-  if(p)stand(astronautFor(helmetColor(rank),walkFrame(now)),p);
+  if(p)stand(astronautFor(helmetColor(rank),walkFrame(now),rank===RANKS.length-1),p);
   followers.filter(q=>p&&q.y>=p.y).forEach(q=>stand(small,q));
 }
 function project(w) {

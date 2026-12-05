@@ -19,7 +19,9 @@ export function createGauge() {
     const step=document.createElement('span'),dot=document.createElement('b'),label=document.createElement('small');
     step.className='step';step.style.left=at(rank.need);
     if(i===0)step.classList.add('first');if(i===RANKS.length-1)step.classList.add('last');
-    dot.className='step-dot';label.className='step-name';label.textContent=rank.name;
+    dot.className='step-dot';label.className='step-name';
+    // 계급 표시: 낮은 계급부터 4급 → 1급 (결과·홈과 같은 말). 숫자만 두지 않고 'N급'으로
+    label.innerHTML=`<b class="step-grade">${RANKS.length-i}급</b> ${rank.name}`;
     step.append(dot,label);meter.append(step);return {step,dot};
   });
   function update() {
