@@ -19,8 +19,8 @@
 
 /* 관심 표시(하트)는 단어 이름 바로 오른쪽, 테두리 없이 (12/05 정보창 수정 22) */
 #heart {flex:none;width:28px;height:28px;padding:3px 0 0;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;
-  background:none;border:0;color:var(--ui);}   /* 하트 글꼴이 위로 그려져서 조금 내린다 */
-#heart:hover {color:var(--fg);background:none;}
+  background:none;border:0;color:#ffafbb;}   /* 하트 글꼴이 위로 그려져서 조금 내린다 */
+#heart:hover {color:#ffd2d8;background:none;}   /* 하트는 빈 하트·채운 하트 모두 분홍 */
 #heart[aria-pressed="true"] {color:#ffafbb;}
 /* 메모 칸: 자동 저장 (12/05 정보창 수정 24) */
 .memo-box {display:grid;gap:2px;}
@@ -48,6 +48,7 @@
 #familyReroll {flex:none;width:32px;height:32px;padding:0;line-height:1;}
 #familyReroll:disabled {opacity:.4;}
 #familyRule,#familyGuide {font-family:'Galmuri11',monospace;font-size:12px;line-height:1.5;color:var(--bg);}
+#familyRule {white-space:pre-line;}   /* 설명 두 문장을 줄바꿈해서 */
 #familyGuide:empty {display:none;}
 #familyBoxes {list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:0 3px 3px 0;}
 /* 가족 선택지: 링크·일반 버튼(하늘색 테두리)과 달리 주황 테두리와 픽셀 그림자가 있는 카드 */

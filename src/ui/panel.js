@@ -1,5 +1,6 @@
 import {state, ENTERED, routeColor} from '../core/state.js';
 import {nodeCell} from '../core/grid.js';
+import {getInterest} from '../core/interests.js';
 export const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const chainEl=document.getElementById('chain'),hintEl=document.getElementById('hint');
 export function setStatus(message='') { document.getElementById('status').textContent=message; }
@@ -23,7 +24,13 @@ export function bindRouteList(onPick) {
   });
 }
 function showChain() {
-  const row = (n, i, cls, color) => `<li class="${cls}" style="--route-color:${color}"><button type="button" data-node="${i}">${esc(n.t)}</button>${n.d ? `<p>${esc(n.d)}</p>` : ''}</li>`;
+  // 관심(하트)·메모는 따로 모아 보는 창 대신, 탐험 경로 목록의 그 단어 옆·아래에 바로 보인다 (12/05 사용자 요청)
+  const row = (n, i, cls, color) => {
+    const mark = getInterest(n), memo = mark.memo.trim();
+    return `<li class="${cls}" style="--route-color:${color}"><div class="r-word"><button type="button" data-node="${i}">${esc(n.t)}</button>`
+      + `${mark.heart ? '<span class="r-heart" role="img" aria-label="관심 표시함">♥</span>' : ''}</div>`
+      + `${n.d ? `<p>${esc(n.d)}</p>` : ''}${memo ? `<p class="r-memo"><img class="r-memo-icon" src="assets/memo-bubble.png" alt="메모" width="11" height="10"><span>${esc(memo)}</span></p>` : ''}</li>`;
+  };
   const groups = (state.journeys??[]).map((journey,index) => {
     const color=journey.color||routeColor(index);
     const rows=(journey.trip??[]).map(i=>{

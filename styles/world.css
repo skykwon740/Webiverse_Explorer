@@ -5,6 +5,12 @@
   .lb { position:absolute; transform:translate(-50%,-100%); white-space:nowrap; padding:1px 3px;
     background:var(--bg); color:var(--node); font-family:'Galmuri11',monospace; font-size:12px; }
   .lb.in { color:var(--ui); }
+  /* 머리와 이름표 사이에 나란히 뜨는 하트·메모 말풍선 (외계인 머리 → 표시 → 이름표). 이름표는 results.js가 그만큼 올린다 */
+  .lb-marks { position:absolute; left:50%; top:calc(100% + 2px); transform:translateX(-50%); display:flex; gap:3px; align-items:flex-end; }
+  .lb-marks img { display:block; image-rendering:pixelated; }
+  /* 말풍선은 아래 꼬리(2칸)만큼 내려서 몸통이 하트와 같은 높이에 오게 */
+  .lb-marks img.mark-memo { margin-bottom:-4px; }
+  .lb-marks.solo { top:auto; transform:translate(-50%,-100%); }
   .lb.old { color:var(--dim); }
 .lb.destination {color:var(--ui);border:1px solid var(--ui);}
 /* 캐릭터가 시야 밖일 때만, 오른쪽 패널을 뺀 월드 영역의 아래 가운데에 뜬다 */

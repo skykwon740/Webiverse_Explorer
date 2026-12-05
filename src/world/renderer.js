@@ -5,6 +5,7 @@ import {camera as view,resizeCamera,setPresentationMode} from './camera.js';
 import {currentPlanet} from '../core/planets.js';
 import {currentRankScore} from '../core/progress.js';
 import {rankOf,RANKS} from '../core/ranks.js';
+import {getInterest} from '../core/interests.js';
 import {createTrail,advanceTrail,followerSpots,followerCount,helmetColor,tintVisor,shrinkHalf} from './followers.js';
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const fx = document.getElementById('fx'), fctx = fx.getContext('2d');
@@ -207,6 +208,19 @@ function journeyWasExplored(root) {
   return Boolean(journey?.trip?.some(index=>state.nodes[index]?.awakened));
 }
 function routeColorForRoot(root) { return state.journeys[root]?.color||routeColor(root); }
+// 그림 위쪽의 빈(투명) 줄 수. 이름표·하트를 보이는 머리 바로 위에 붙이는 데 쓴다 (그림마다 한 번만 센다)
+const emptyTopCache=new WeakMap();
+function emptyTop(sprite) {
+  if(emptyTopCache.has(sprite))return emptyTopCache.get(sprite);
+  let top=0;
+  try {
+    const {data,width,height}=sprite.getContext('2d').getImageData(0,0,sprite.width,sprite.height);
+    top=height;
+    for(let y=0;y<height&&top===height;y++)for(let x=0;x<width;x++)if(data[(y*width+x)*4+3]){top=y;break;}
+    if(top===height)return 0;   // 아직 그림을 못 받았다: 세지 않고 다음에 다시
+  } catch { return 0; }
+  emptyTopCache.set(sprite,top);return top;
+}
 // Aliens point out from the globe's centre, like ticks around a dial.
 function pose(p, n) {
   const px=cellPx(),s=px>=28?2:1,cell=nodeCell(n),color=colorForCell(cell);
@@ -215,7 +229,28 @@ function pose(p, n) {
   const ax = sx, ay = sy * 0.8 - p.z * 0.6, m = Math.hypot(ax, ay);
   const ux = m < 1e-3 ? 0 : ax / m, uy = m < 1e-3 ? -1 : ay / m;
   const off = -px * 0.25;              // foot of the building sits inside its tile
-  return { s, ux, uy, sprite, h: sprite.height * s, bx: p.x + ux * off, by: p.y + uy * off };
+  // head: 발에서 보이는 머리 꼭대기까지 (그림 위 빈 줄은 뺀다)
+  return { s, ux, uy, sprite, h: sprite.height * s, head: (sprite.height - emptyTop(sprite)) * s, bx: p.x + ux * off, by: p.y + uy * off };
+}
+// 관심(하트)·메모(말풍선) 표시: 머리와 단어 이름표 사이에 나란히 (외계인 머리 → 하트·말풍선 → 이름표).
+// 탐험 화면에서는 이름표와 함께 HTML로(ui/results.js), 결과 화면에서는 캔버스 이름표 위에 그린다.
+// 그림 한 칸 = 화면 2px (외계인은 3px)
+const HEART=loadSprite('../../assets/heart.png',9,8,()=>{});
+const MEMO=loadSprite('../../assets/memo-bubble.png',11,10,()=>{});
+export const MARK_PIXEL=2;
+export const MARKS={heart:{src:'assets/heart.png',w:9,h:8},memo:{src:'assets/memo-bubble.png',w:11,h:10}};
+export const marksOf=n=>{const v=getInterest(n);return [v.heart&&'heart',v.memo.trim()&&'memo'].filter(Boolean);};
+// 표시가 있으면 이름표를 이만큼(화면 px) 올리고 그 아래에 표시를 둔다: 가장 큰 그림 높이 + 위아래 2px
+export const MARKS_LIFT=Math.max(...Object.values(MARKS).map(m=>m.h))*MARK_PIXEL+2;
+const SPRITE_OF={heart:HEART,memo:MEMO};
+// 결과 화면: 바닥선(cx, bottom) 위에 똑바로 나란히 (이름표는 그 위)
+function drawMarksAt(marks,cx,bottom) {
+  const k=MARK_PIXEL/PX,space=3/PX,total=marks.reduce((w,m)=>w+MARKS[m].w*k,0)+space*(marks.length-1);
+  let x=cx-total/2;
+  fctx.save();fctx.imageSmoothingEnabled=false;
+  // 말풍선은 아래 꼬리(2칸)만큼 내려서 몸통이 하트와 같은 높이에 오게
+  for(const m of marks){const {w,h}=MARKS[m],drop=m==='memo'?2*k:0;fctx.drawImage(SPRITE_OF[m],x,bottom-h*k+drop,w*k,h*k);x+=w*k+space;}
+  fctx.restore();
 }
 // sprites go on a finer layer so their pixel blocks rotate cleanly
 function place(img, x, y, ux, uy, s, ax) {
@@ -243,16 +278,17 @@ function drawResultsAliens(now) {
   for(const node of state.nodes){if(!node.awakened)continue;const p=project(vec(node.lat,node.lon));if(p&&p.x>-60&&p.y>-60&&p.x<W+60&&p.y<H+60)list.push([p,node]);}
   list.sort((a,b)=>a[0].z-b[0].z);
   for(const [p,node] of list){
-    const {s,ux,uy,sprite,h,bx,by}=pose(p,node);
+    const {s,ux,uy,sprite,h,head,bx,by}=pose(p,node);
     const jump=state.alienJumpAt&&now-state.alienJumpAt<760?Math.abs(Math.sin((now-state.alienJumpAt)/760*Math.PI))*cellPx()*.33:0;
     place(sprite,bx,by-jump,ux,uy,s,sprite.width/2);
     // 이름표: 탐험 화면의 .lb와 같은 모양 (머리 위, 배경색 상자, Galmuri11 12px, 가 본 곳은 하늘색·아니면 주황)
-    const label=node.t.length>12?node.t.slice(0,11)+'…':node.t,reach=h+3,lx=bx+ux*reach,ly=by+uy*reach;
+    const label=node.t.length>12?node.t.slice(0,11)+'…':node.t,reach=head+1,lx=bx+ux*reach,ly=by+uy*reach;
     const entered=state.cells[nodeCell(node)]===ENTERED;
     fctx.save();fctx.font=`${12/PX}px 'Galmuri11',monospace`;fctx.textAlign='center';fctx.textBaseline='middle';
-    const w=fctx.measureText(label).width+6/PX,hgt=16/PX,bottom=ly-4/PX;
+    const marks=marksOf(node),w=fctx.measureText(label).width+6/PX,hgt=16/PX,bottom=ly-(marks.length?MARKS_LIFT/PX:0);
     fctx.fillStyle='#16161c';fctx.fillRect(lx-w/2,bottom-hgt,w,hgt);
     fctx.fillStyle=entered?'#6fdcff':'#f08a4b';fctx.fillText(label,lx,bottom-hgt/2+.2/PX);fctx.restore();
+    if(marks.length)drawMarksAt(marks,lx,ly);
   }
 }
 function drawAlienSnapshot(target,x,y,node,width=32,height=40) {

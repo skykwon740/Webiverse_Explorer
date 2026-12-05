@@ -1,6 +1,6 @@
 import {state,ENTERED,requestRedraw,visitCurrent,awakenCurrentNode} from '../core/state.js';
 import {vec, nodeCell,cellVec} from '../core/grid.js';
-import {cellPx, project, pose, PX} from '../world/renderer.js';
+import {cellPx, project, pose, PX, marksOf, MARKS, MARK_PIXEL, MARKS_LIFT} from '../world/renderer.js';
 import {esc, showChain, setStoryOpen} from './panel.js';
 import {createStory} from './story.js';
 import {createViewer} from './viewer.js';
@@ -63,20 +63,35 @@ export function createResults({onChoose,onFirstContact,planFamily,onPreview}) {
   const isAlienHere=cell=>cell===state.here&&Boolean(nodeHere());
   return {arrive,openStory,isAlienHere};
 }
+// 관심(하트)·메모(말풍선) 그림. 머리와 이름표 사이에 나란히 (그림 한 칸 = 화면 2px)
+function marksHtml(n) {
+  const list = marksOf(n);
+  if (!list.length) return '';
+  const alt = {heart:'관심', memo:'메모'};
+  return list.map(m => `<img class="mark-${m}" src="${MARKS[m].src}" alt="${alt[m]}" width="${MARKS[m].w*MARK_PIXEL}" height="${MARKS[m].h*MARK_PIXEL}">`).join('');
+}
 function drawLabels() {
   const showOld = cellPx() >= 9;
   let html = '';
   resultEl.style.visibility = familyEl.style.visibility = 'hidden';   // shown again below if its building is in view
   state.nodes.forEach((n, idx) => {
-    const inTrip = state.trip.includes(idx);
-    if (!inTrip && !showOld && nodeCell(n) !== state.here) return;
+    const inTrip = state.trip.includes(idx), marks = marksHtml(n);
+    const labelled = inTrip || showOld || nodeCell(n) === state.here;
+    if (!labelled && !marks) return;
     const p = project(vec(n.lat, n.lon)); if (!p) return;
     const entered = state.cells[nodeCell(n)] === ENTERED;
     const cls = !inTrip ? 'lb old' : entered ? 'lb in' : 'lb';
-    const f = pose(p, n), reach = f.h + 3;
+    const f = pose(p, n), reach = f.head + 1;   // 보이는 머리 바로 위 (화면 3px 띄움)
     const lx = f.bx + f.ux * reach, ly = f.by + f.uy * reach;
-    if (nodeCell(n) === state.here && !resultEl.hidden) { placeOpen(lx * PX, ly * PX, (p.y + cellPx() * 0.25) * PX + 8, p.x * PX, f.h * PX); return; }   // the open window takes the label's place
-    html += `<span class="${cls}" style="left:${lx*PX}px;top:${ly*PX - 4}px">${esc(n.t)}</span>`;
+    if (nodeCell(n) === state.here && !resultEl.hidden) {   // the open window takes the label's place
+      placeOpen(lx * PX, ly * PX, (p.y + cellPx() * 0.25) * PX + 8, p.x * PX, f.h * PX);
+      // 정보창이 열려 있어도 하트·메모 표시는 머리 위에 보인다 (누르거나 쓰면 바로 보이게)
+      if (marks) html += `<span class="lb-marks solo" style="left:${lx*PX}px;top:${ly*PX}px">${marks}</span>`;
+      return;
+    }
+    // 외계인 머리 → 하트·메모 말풍선(나란히) → 단어 이름표. 이름표를 안 보이는 거리에서는 표시만 머리 위에
+    if (labelled) html += `<span class="${cls}" style="left:${lx*PX}px;top:${ly*PX - (marks ? MARKS_LIFT : 0)}px">${marks ? `<span class="lb-marks">${marks}</span>` : ''}${esc(n.t)}</span>`;
+    else html += `<span class="lb-marks solo" style="left:${lx*PX}px;top:${ly*PX}px">${marks}</span>`;
   });
   const destination=state.walkPath.at(-1);
   if(destination!==undefined) {
