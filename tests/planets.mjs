@@ -1,12 +1,12 @@
 // 행성계(새 흐름): 미리 정해진 행성 없이, 새 단어로 탐험을 시작할 때마다 행성이 하나씩 생긴다.
 // 행성마다 저장(지구본·진행도·관심)이 따로, 튜토리얼 완료는 하나, 계급 점수 = 만난 외계인 + 탐사 점수, 홈화면 행성 무늬 읽기
 import assert from 'node:assert/strict';
-import {PLANETS,setPlanet,currentPlanet,storageKey,isUnlocked,metOn,rankScoreOn,planetById,planetList,planetCount,createPlanet,renamePlanet,canAddPlanet} from '../src/core/planets.js';
+import {PLANETS,setPlanet,currentPlanet,storageKey,isUnlocked,metOn,rankScoreOn,planetById,planetList,planetCount,createPlanet,renamePlanet,canAddPlanet,planetByName,removePlanet} from '../src/core/planets.js';
 import {state,load,save,beginJourney,addJourneyNode,completeJourney,stepTo,ROAD,stopSaving,flushMovementSave} from '../src/core/state.js';
 import {loadProgress,progress,markMet,setTutorialDone} from '../src/core/progress.js';
 import {loadInterests,saveInterest,getInterest} from '../src/core/interests.js';
 import {readPlanetMap} from '../src/core/planet-map.js';
-import {RANKS} from '../src/core/ranks.js';
+import {RANKS,expeditionPoints,legPoints} from '../src/core/ranks.js';
 import {CELL_COUNT,cellNeighbours} from '../src/core/grid.js';
 
 const data=new Map();
@@ -31,6 +31,13 @@ assert.equal(renamePlanet(1,'  ',storage),false,'An empty name is refused');
 // 이름 없는 초안 행성은 목록에 보이지 않는다 (예: 단어를 아직 고르지 않은 새 행성)
 const draft=createPlanet('',storage);assert.equal(draft.id,3);assert.equal(planetCount(storage),2);
 
+// 이미 있는 단어는 그 행성을 찾는다 (같은 단어 행성이 또 생기지 않게). 공백·대소문자 차이는 같은 단어
+assert.equal(planetByName('음악',storage).id,2);assert.equal(planetByName('  음악 ',storage).id,2);
+assert.equal(planetByName('우주  탐사',storage).id,1);assert.equal(planetByName('없는 단어',storage),null);assert.equal(planetByName('',storage),null);
+const tmp=createPlanet('',storage);assert.equal(removePlanet(tmp.id,storage),true);assert.equal(planetById(tmp.id,storage),null);
+assert.equal(removePlanet(999,storage),false);
+const app=(await import('node:fs')).readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+assert.match(app,/const existing=planetByName\(word,store\);\s*if\(existing\) \{[\s\S]*?location\.assign\(planetUrl\(existing\.id\)\)[\s\S]*?const made=createPlanet\(word,store\)/,'An existing word goes to its planet before a new one is made');
 // 행성마다 생김새(땅 색·외계인)가 다르고, 같은 번호는 늘 같다
 for(let i=4;i<=12;i++)createPlanet('단어'+i,storage);
 const many=planetList(storage);
@@ -61,12 +68,21 @@ assert.equal(metOn(storage,1),1);assert.equal(metOn(storage,2),2);
 data.set('umm.mission@1','{broken');assert.equal(metOn(storage,1),0,'A broken save counts nothing');
 setPlanet(1,storage);loadProgress(storage);markMet('농구','ko');
 
-// 계급 점수 = 만난 외계인 수 + 탐사 점수(가족 길의 새 타일 8칸마다 1점). 홈화면·결과의 계급이 이것을 쓴다
+// 계급 점수 = 만난 외계인 수 + 탐사 점수(고른 가족 단어까지 거리 10칸마다 1점(길마다 따로)). 홈화면·결과의 계급이 이것을 쓴다
 assert.equal(rankScoreOn(storage,1),1);
-data.set('webglobe3@1',JSON.stringify({n:[{familyLeg:{done:true,path:Array(16).fill(0),revealed:16}}]}));
-assert.equal(rankScoreOn(storage,1),3,'1 alien + 16 new tiles (2 points)');
+data.set('webglobe3@1',JSON.stringify({n:[{familyLeg:{done:true,path:Array(20).fill(0),revealed:20}}]}));
+assert.equal(rankScoreOn(storage,1),3,'1 alien + a 20 km route (2 points)');
+data.set('webglobe3@1',JSON.stringify({n:[{familyLeg:{done:true,path:Array(19).fill(0),revealed:19}}]}));
+assert.equal(rankScoreOn(storage,1),2,'A 19 km route is still 1 point');
 data.delete('webglobe3@1');
 assert.equal(RANKS.at(-1).need,25);
+// 승급 가산점: 고른 단어까지 거리(칸 수) 10칸마다 1점, 길마다 따로 (앞 길의 남은 칸을 잇지 않는다). 새로 밝힌 칸 수와는 상관없다
+const legOf=(n,revealed=0,done=true)=>({familyLeg:{done,path:Array(n).fill(0),revealed}});
+assert.equal(legPoints(legOf(9).familyLeg),0);assert.equal(legPoints(legOf(10).familyLeg),1);assert.equal(legPoints(legOf(23).familyLeg),2);
+assert.equal(legPoints(legOf(12,0).familyLeg),1,'Distance counts even over tiles already lit');
+assert.equal(legPoints(legOf(30,30,false).familyLeg),0,'An unfinished route gives nothing yet');
+assert.equal(expeditionPoints([legOf(7),legOf(5)]),0,'7 + 5 km routes are not added together');
+assert.equal(expeditionPoints([legOf(12),legOf(25)]),3);
 
 // 관심·메모도 행성마다 따로
 loadInterests(storage);saveInterest({t:'농구',lang:'ko'},{heart:true,memo:'1번 메모'});

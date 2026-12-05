@@ -13,7 +13,7 @@ data.set('webglobe3',JSON.stringify({c:'0'.repeat(CELL_COUNT),n:[],r:[],t:[],h:-
 assert.equal(load(),true);
 
 // 1) 위키백과에 없는 단어: 팀이 정한 문구가 그대로 나가고, 튜토리얼 1/4가 그것을 '없음'으로 알아본다
-const TEAM='그 이름의 외계인을 찾지 못했다. 다른 관심사를 입력하라.';
+const TEAM='그 이름의 행성을 찾지 못했다. 다른 관심사를 입력하라.';
 assert.equal(NOT_FOUND_MESSAGE,TEAM);
 const messages=[];
 const journey=createJourney({wiki:{search:async()=>undefined,describe:async()=>''},

@@ -1,12 +1,11 @@
-// 계급 점수: 외계인 첫 접촉 1점, 가족의 새 탐사 타일 8칸마다 1점.
-const NEW_TILES_PER_POINT = 8;
+// 계급 점수: 외계인 첫 접촉 1점 + 승급 가산점.
+// 승급 가산점: 가족 단어를 골라 끝까지 간 길마다, 그 길의 거리(가족 창의 'N km' = 칸 수) 10칸마다 1점.
+// 길마다 따로 센다(앞선 길의 남은 칸을 이어 붙이지 않는다). 멀리 있는 단어를 고를수록 더 받는다 (2026-12-05)
+export const STEPS_PER_POINT = 10;
+export const legPoints = leg =>
+  leg?.done&&Array.isArray(leg.path)?Math.floor(leg.path.length/STEPS_PER_POINT):0;
 export function expeditionPoints(nodes) {
-  const discovered = nodes.reduce((total, node) => {
-    const leg = node?.familyLeg;
-    if(!leg?.done||!Array.isArray(leg.path)||!Number.isInteger(leg.revealed))return total;
-    return total+Math.max(0,Math.min(leg.revealed,leg.path.length));
-  },0);
-  return Math.floor(discovered/NEW_TILES_PER_POINT);
+  return nodes.reduce((total,node)=>total+legPoints(node?.familyLeg),0);
 }
 // line이 빈 문자열이면 화면에 한 줄 설명을 내지 않는다.
 // visor/collar = 결과 화면 헬멧 배지 색.

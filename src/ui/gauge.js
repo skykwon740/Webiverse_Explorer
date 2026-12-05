@@ -3,8 +3,35 @@
 // 동그라미 사이 선은 다음 계급까지 만난 만큼 채운다.
 import {RANKS,rankOf,gaugeSegments} from '../core/ranks.js';
 import {progress,currentRankScore} from '../core/progress.js';
+import {state,exploredCount} from '../core/state.js';
+
+// 계급 게이지 위 '밝힌 칸 수' 막대: 행성 전체 칸 중 탐색한 칸 비율 (2026-12-05).
+// 캐릭터가 걸을 때마다 칸이 밝혀지므로 칸 배열이 바뀌었을 때만 다시 센다
+// 칸이 2,562개라 처음엔 아주 작다 (한 칸 ≈ 0.04%): 1% 아래는 소수 둘째 자리까지, 하나라도 밝혔으면 0이 아니게. 다 밝히기 전에는 100%로 올리지 않는다
+export function areaText(share) {
+  const pct=Math.max(0,Math.min(1,share))*100;
+  if(pct===0)return '0%';
+  if(pct<1)return `${Math.max(.01,Math.round(pct*100)/100).toFixed(2)}%`;
+  return `${(pct<100?Math.floor(pct*10)/10:100).toFixed(1)}%`;
+}
+// '5/2,562 (0.20%)': 밝힌 칸 / 전체 칸 (비율)
+export const countText=(count,total)=>`${count.toLocaleString('en-US')}/${total.toLocaleString('en-US')} (${areaText(total?count/total:0)})`;
+function createAreaBar() {
+  const num=document.getElementById('areaNum'),bar=document.getElementById('areaBar'),fill=bar?.querySelector?.('i');
+  if(!num||!bar)return;
+  bar.setAttribute('role','meter');bar.setAttribute('aria-label','밝힌 칸 수');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');
+  let seen=null;
+  const update=()=>{
+    if(state.cells===seen)return;seen=state.cells;
+    const count=exploredCount(),total=state.cells.length,share=total?count/total:0,text=countText(count,total);
+    num.textContent=text;if(fill)fill.style.width=share>0?`max(2px,${share*100}%)`:'0';
+    bar.setAttribute('aria-valuenow',(share*100).toFixed(2));bar.setAttribute('aria-valuetext',`전체 ${total}칸 중 ${count}칸 (${areaText(share)})`);
+  };
+  update();setInterval(update,400);
+}
 
 export function createGauge() {
+  createAreaBar();
   const meter=document.getElementById('meter'),num=document.getElementById('foundNum'),name=document.getElementById('foundRank');
   if(!meter)return {update(){}};
   const max=RANKS.at(-1).need,at=need=>`${need/max*100}%`;
@@ -25,8 +52,8 @@ export function createGauge() {
     step.append(dot,label);meter.append(step);return {step,dot};
   });
   function update() {
-    const met=progress().met,score=currentRankScore(),bonus=score-met,r=rankOf(score);
-    num.textContent=bonus?`${met}명 · 탐사 +${bonus}점`:`${met}명`;
+    const met=progress().met,score=currentRankScore(),r=rankOf(score);
+    num.textContent=`${met}명`;   // '· 탐사 +N점'은 뺐다 (2026-12-05). 계급 점수에는 그대로 들어간다
     meter.setAttribute('role','meter');meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax',String(max));
     meter.setAttribute('aria-valuenow',String(Math.min(score,max)));meter.setAttribute('aria-label','계급 점수');
     meter.setAttribute('aria-valuetext',`${score}점, ${r.rank.name}${r.next?` (다음 계급 ${r.next.name}까지 ${r.left}점)`:''}`);

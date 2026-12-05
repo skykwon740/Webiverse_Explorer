@@ -1,5 +1,9 @@
 /* 외계인 정보창과 그 옆 보기 창. 정보창의 자리·크기는 results.css의 #resultActions를 따른다. */
 .result-head {display:flex;align-items:center;gap:4px;margin-bottom:7px;}
+#resultActions.open .result-head {cursor:grab;touch-action:none;user-select:none;}   /* 제목 줄을 잡고 정보창을 옮긴다 */
+#resultActions.open.dragging .result-head {cursor:grabbing;}
+#resultActions.open .result-head button {cursor:pointer;}
+@media(max-width:600px){#resultActions.open .result-head {cursor:auto;touch-action:auto;}}
 .result-head #resultTitle {flex:0 1 auto;min-width:0;margin-bottom:0;}   /* 하트가 단어 이름 바로 오른쪽에 붙는다 */
 .result-head #closeStory {margin-left:auto;}   /* X만 오른쪽 끝 */
 /* #closeStory: .x-close (base.css) */

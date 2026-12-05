@@ -11,10 +11,13 @@ const resultEl=document.getElementById('resultActions'),viewerEl=document.getEle
 const imageButton=document.getElementById('openImages');
 const titleEl=document.getElementById('resultTitle'),closeStoryEl=document.getElementById('closeStory');
 let story,autoKey=null;
+// 정보창을 위쪽(제목 줄)을 잡고 끌어 옮긴 자리 (12/05 사용자 요청). 옮기면 그 화면 자리에 머물고, 가족·이미지 창이 따라온다.
+// 정보창을 닫거나 다시 열면 원래대로 캐릭터 옆에서 시작한다
+let pinned=null;
 const keyOf=n=>n.lang+':'+n.t;
 const nodeHere=()=>state.nodes.find(m=>nodeCell(m)===state.here);
 // 새 여정이 시작되면 정보창을 닫는다. 서 있던 외계인 앞에서 저절로 다시 열리지는 않는다
-export function hideResults(){story?.close();resultEl.hidden=true;const n=nodeHere();autoKey=n?keyOf(n):null;}
+export function hideResults(){pinned=null;story?.close();resultEl.hidden=true;const n=nodeHere();autoKey=n?keyOf(n):null;}
 // 외계인 칸에 도착하면 정보창이 저절로 열린다. 닫은 뒤에는 서 있는 외계인을 클릭하면 다시 열린다
 export function createResults({onChoose,onFirstContact,planFamily,onPreview}) {
   const viewer=createViewer({onChange(kind){
@@ -24,6 +27,7 @@ export function createResults({onChoose,onFirstContact,planFamily,onPreview}) {
   story=createStory({
     onChoose,planFamily,onPreview,onFirstContact(n){showChain();onFirstContact?.(n);},
     onToggle(open){
+      pinned=null;
       if(open){awakenCurrentNode();viewer.prefetch(story.node);}
       else{viewer.close();flushMemo();}
       resultEl.hidden=!open;resultEl.classList.toggle('open',open);
@@ -56,6 +60,21 @@ export function createResults({onChoose,onFirstContact,planFamily,onPreview}) {
     enter();viewer.toggle(n,imageButton);
   });
   closeStoryEl.addEventListener('click',()=>story.close());
+  // 제목 줄을 잡고 끌면 정보창이 옮겨지고, 양옆 창(가족·이미지)이 함께 따라온다. 버튼(하트·X)은 그대로 눌린다
+  const head=resultEl.querySelector?.('.result-head');
+  let drag=null;
+  head?.addEventListener('pointerdown',event=>{
+    if(event.button!==0||event.target.closest('button')||!resultEl.classList.contains('open')||innerWidth<=600)return;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:parseFloat(resultEl.style.left)||0,top:parseFloat(resultEl.style.top)||0};
+    try{head.setPointerCapture?.(event.pointerId);}catch{}resultEl.classList.add('dragging');event.preventDefault();
+  });
+  head?.addEventListener('pointermove',event=>{
+    if(!drag||event.pointerId!==drag.id)return;
+    pinned={left:drag.left+event.clientX-drag.x,top:drag.top+event.clientY-drag.y};
+    placePinned();
+  });
+  const drop=event=>{if(!drag||event.pointerId!==drag.id)return;drag=null;resultEl.classList.remove('dragging');try{head.releasePointerCapture?.(event.pointerId);}catch{}};
+  head?.addEventListener('pointerup',drop);head?.addEventListener('pointercancel',drop);
   addEventListener('keydown',event=>{if(event.key==='Escape'&&story.node)story.close();});
   // 요약·후보가 들어오거나 작은 화면을 접고 펴서 크기가 바뀌면 바로 자리를 다시 잡는다
   const resized=new ResizeObserver(requestRedraw);resized.observe(resultEl);resized.observe(familyEl);
@@ -116,6 +135,7 @@ function placeOpen(x, y, below, charX = x, charH = 0) {
     resultEl.style.left = clampX(x) + 'px';
     resultEl.style.top = Math.max(top + h + 8, Math.min(innerHeight - 8, y)) + 'px'; return;
   }
+  if (pinned) { placePinned(); return; }
   const minY = top + 8, maxY = innerHeight - 8, gap = 40;
   // 펼친 정보창은 늘 캐릭터 바로 오른쪽, 캐릭터 높이 가운데 (사용자 요청 12/05: 캐릭터를 가리지 않게, 자리를 바꾸지 않게).
   // 위아래만 화면 안으로 맞추고, 옆으로는 옮기지 않는다 (오른쪽이 좁으면 패널 위로 겹쳐도 그 자리)
@@ -124,6 +144,15 @@ function placeOpen(x, y, below, charX = x, charH = 0) {
   // 포인터가 창 위에 있으면 높이가 바뀌어도 위아래 자리를 다시 고르지 않는다 (가족 설명·↻로 높이가 바뀔 때 떨림 방지). 넘칠 때만 위로
   if (resultEl.matches?.(':hover') && resultEl.style.top) resultEl.style.top = Math.max(minY, Math.min(parseFloat(resultEl.style.top), maxY - h)) + 'px';
   else resultEl.style.top = Math.max(minY, Math.min(maxY - h, mid - h / 2)) + 'px';
+  placeBeside();
+}
+// 끌어 옮긴 정보창: 그 화면 자리에 두되 화면 밖으로는 나가지 않게
+function placePinned() {
+  const w = resultEl.offsetWidth, h = resultEl.offsetHeight, minY = document.getElementById('top').offsetHeight + 8;
+  pinned.left = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, pinned.left));
+  pinned.top = Math.max(minY, Math.min(innerHeight - 8 - h, pinned.top));
+  resultEl.style.visibility = 'visible';
+  resultEl.style.left = pinned.left + 'px'; resultEl.style.top = pinned.top + 'px';
   placeBeside();
 }
 // 정보창 양옆 창 (12/05 사용자 요청): 가족 고르기 창은 정보창 바로 오른쪽(기본으로 열림),
