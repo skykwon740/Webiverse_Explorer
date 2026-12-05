@@ -1,7 +1,8 @@
 // 홈화면 = 행성계 (팀 결정: 홈화면 · 잠금된 새로운 행성 · 행성마다 진행도 · 행성계 마지막 페이지).
 // 처음 들어올 때와 탐험을 마친 뒤에 같은 화면을 본다. 행성에는 지금까지 걸어온 길이 무늬로 남는다.
 import {createStarfield} from './stars.js';
-import {planetList,metOn,previewPlanet} from '../core/planets.js';
+import {makeShareUrl,renderQr} from './share.js';   // 공유 링크·QR (주소창·스크립트를 다루므로 ui 층)
+import {planetList,metOn,rankScoreOn,previewPlanet} from '../core/planets.js';
 import {readPlanetMap} from '../core/planet-map.js';
 import {RANKS,rankOf,gaugeSegments} from '../core/ranks.js';
 import {cellOf,cellVec,ll} from '../core/grid.js';
@@ -40,8 +41,8 @@ export function drawPlanet(canvas,planet,{paint=new Map(),here=-1}={},locked=fal
   }
 }
 
-function meter(met) {
-  return `<span class="home-meter" aria-hidden="true">${gaugeSegments(met).map(s=>
+function meter(met,score) {
+  return `<span class="home-meter" aria-hidden="true">${gaugeSegments(score).map(s=>
     `<span style="flex-grow:${s.to-s.from};--c:${s.rank.visor}"><i style="width:${(s.fill*100).toFixed(1)}%"></i></span>`).join('')}</span>
     <small>만난 외계인 ${met}명</small>`;
 }
@@ -78,14 +79,14 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   const list=root.querySelector('.home-planets'),space=root.querySelector('.home-space'),system=root.querySelector('.home-system'),spinning=[];
   const planets=planetList(storage),slots=[];
   for(const planet of planets) {
-    const met=metOn(storage,planet.id),rank=rankOf(met).rank;
+    const met=metOn(storage,planet.id),score=rankScoreOn(storage,planet.id),rank=rankOf(score).rank;
     const item=document.createElement('li'),button=document.createElement('button');
     button.type='button';button.className='home-planet';button.dataset.id=String(planet.id);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;canvas.setAttribute('aria-hidden','true');
     button.append(canvas);
     // 잠금 조건에는 바로 앞 행성 이름을 표시한다.
-    const tier=RANKS.length-rankOf(met).index;
-    button.insertAdjacentHTML('beforeend',`<b>${esc(planet.name)}</b><span class="home-rank"><b class="home-grade">${tier}급</b><span>${esc(rank.name)}</span></span>${meter(met)}`);
+    const tier=RANKS.length-rankOf(score).index;
+    button.insertAdjacentHTML('beforeend',`<b>${esc(planet.name)}</b><span class="home-rank"><b class="home-grade">${tier}급</b><span>${esc(rank.name)}</span></span>${meter(met,score)}`);
     button.addEventListener('click',()=>onEnter(planet.id));
     const map=readPlanetMap(storage,planet.id);
     drawPlanet(canvas,planet,map);
@@ -156,14 +157,13 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   createStarfield(stars);   // 탐험 결과 화면과 같은 별밭 (일부 반짝임)
   const missions=planets.map(p=>{try{return JSON.parse(storage?.getItem(`umm.mission@${p.id}`))?.met??[];}catch{return[];}});
   const totalMet=missions.reduce((sum,met)=>sum+new Set(met).size,0);
-  const rankCount=planets.filter(p=>rankOf(metOn(storage,p.id)).index===RANKS.length-1).length;
+  const rankCount=planets.filter(p=>rankOf(rankScoreOn(storage,p.id)).index===RANKS.length-1).length;   // 1급(행성의 지배자)이 된 행성: 계급 점수 기준
   root.querySelector('.home-summary').innerHTML=`<div><b>${totalMet}</b><span>만난 외계인</span></div><div><b>${planets.length}</b><span>생성된 행성 개수</span></div><div><b>${rankCount}</b><span>정복한 행성 개수<small>1급이 된 행성 수</small></span></div>`;
   const modal=root.querySelector('.home-share-modal');
   root.querySelector('.home-share').addEventListener('click',async()=>{
     modal.hidden=false;modal.innerHTML='<div class="home-share-card"><button type="button" class="home-share-close" aria-label="닫기">×</button><h2>내 행성계 공유하기</h2><div class="home-qr" aria-label="공유 QR 코드"></div><label for="home-share-link">공유 링크</label><div class="home-link-row"><input id="home-share-link" readonly><button type="button" class="home-copy">링크 복사</button></div><p class="home-share-status" role="status"></p></div>';
     const link=modal.querySelector('input'),status=modal.querySelector('.home-share-status'),qr=modal.querySelector('.home-qr');
     try {
-      const {makeShareUrl,renderQr}=await import('../core/share.js');
       link.value=await makeShareUrl(storage);await renderQr(qr,link.value);
     } catch {
       qr.classList.add('error');qr.textContent='QR 코드를 표시할 수 없습니다.';

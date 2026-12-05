@@ -23,13 +23,13 @@ export function createJourney({onStart,onChange,onFocus,onArrive,onMessage,onFin
   }
   // 지금 서 있는 외계인에서 고른 가족을 새 외계인으로 놓는다. 길은 미리 공개하지 않는다:
   // 캐릭터가 실제로 밟는 칸만 루트 색이 된다.
-  async function extend(word,lang,description='') {
+  async function extend(word,lang,description='',plan) {
     const from=state.nodes.find(n=>nodeCell(n)===state.here);
     if(!from||!word||!beginExtension())return null;
     onStart();
     let node=null;
     try {
-      node=addJourneyNode(word,lang,description);onChange();
+      node=addJourneyNode(word,lang,description,plan);onChange();
     } finally {
       finishExtension();onFinish();onArrive();
     }

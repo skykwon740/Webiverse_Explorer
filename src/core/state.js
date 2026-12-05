@@ -1,8 +1,13 @@
-import {CELL_COUNT,cellVec,hash,ll,nodeCell,vec,cellOf,legacyCellVec} from './grid.js';
+import {CELL_COUNT,cellVec,hash,ll,nodeCell,vec,cellOf,cellNeighbours,legacyCellVec} from './grid.js';
 import {storageKey,currentPlanet} from './planets.js';
 
 export const UNKNOWN=0,PLAN=1,ROAD=2,BLDG=3,ENTERED=4,GUIDE=5,GUIDE_OFF=6;
 const validCell=c=>Number.isInteger(c)&&c>=0&&c<CELL_COUNT;
+function validFamilyLeg(leg,destination) {
+  if(!leg||!validCell(leg.from)||!Array.isArray(leg.path)||leg.path.at(-1)!==destination||
+    new Set([leg.from,...leg.path]).size!==leg.path.length+1)return false;
+  return leg.path.every((cell,i)=>validCell(cell)&&cellNeighbours(i?leg.path[i-1]:leg.from).includes(cell));
+}
 export const ROUTE_COLORS=['#ff9d42','#56c7e8','#d779e8','#a3d957','#f06f79','#7789f3','#e3c84d','#4dd0a4'];
 export function routeColor(index) {
   if(index<ROUTE_COLORS.length)return ROUTE_COLORS[index];
@@ -23,7 +28,7 @@ function freeze(value) {
 function initialState() {
   return {
     cells:Array(CELL_COUNT).fill(UNKNOWN),guide:Array(CELL_COUNT).fill(0),cellRoots:Array(CELL_COUNT).fill(-1),cellRootSets:Array.from({length:CELL_COUNT},()=>[]),journeys:[],activeRoot:-1,
-    nodes:[],trip:[],route:[],here:-1,walkPath:[],walkRoot:-1,walkPaintOver:false,
+    nodes:[],trip:[],route:[],here:-1,walkPath:[],walkRoot:-1,walkPaintOver:false,walkFamily:-1,
     dirty:true,walker:null,facing:1,lastStep:-1e9,alienJumpAt:0,
     revealing:false,pending:false,upcoming:null,holding:false,busy:false,
   };
@@ -33,7 +38,11 @@ function initialState() {
 export let state=freeze(initialState());
 function commit(patch) { state=freeze({...state,...patch}); }
 
+// 초기화(다시 시작하기·자리 비움 초기화) 뒤에는 저장하지 않는다. 페이지를 떠날 때(pagehide) 이동 저장이 지운 지구본을 되살리던 것
+let savingStopped=false;
+export function stopSaving() { savingStopped=true;clearTimeout(saveTimer); }
 export function save(storage) {
+  if(savingStopped)return false;
   try {
     (storage??globalThis.localStorage).setItem(storageKey('webglobe3'),JSON.stringify({
       c:state.cells.join(''),n:state.nodes,r:state.route,t:state.trip,
@@ -45,9 +54,15 @@ export function load(storage) {
   try {
     const s=JSON.parse((storage??globalThis.localStorage).getItem(storageKey('webglobe3')));
     if(!s||typeof s.c!=='string'||![CELL_COUNT,3456].includes(s.c.length)||!/^[0-6]+$/.test(s.c))return false;
-    const nodes=s.n??[],route=s.r??[],trip=s.t??[];
-    if(!Array.isArray(nodes)||nodes.some(n=>!n||typeof n.t!=='string'||!['ko','en'].includes(n.lang)||!Number.isFinite(n.lat)||!Number.isFinite(n.lon)))return false;
+    const savedNodes=s.n??[],route=s.r??[],trip=s.t??[];
+    if(!Array.isArray(savedNodes)||savedNodes.some(n=>!n||typeof n.t!=='string'||!['ko','en'].includes(n.lang)||!Number.isFinite(n.lat)||!Number.isFinite(n.lon)))return false;
     const legacy=s.c.length!==CELL_COUNT;
+    const nodes=savedNodes.map(({familyLeg,...node})=>{
+      if(legacy||!validFamilyLeg(familyLeg,nodeCell(node)))return node;
+      const {from,path,score,freshDestination,revealed,done}=familyLeg;
+      return {...node,familyLeg:{from,path,score,freshDestination:freshDestination===true,
+        revealed:Number.isInteger(revealed)?Math.max(0,Math.min(revealed,path.length)):0,done:done===true}};
+    });
     const mapCell=c=>legacy?cellOf(...legacyCellVec(c)):c;
     const migratedRoute=route.map(mapCell),migratedHere=s.h??route[s.a??0]??-1;
     const here=migratedHere<0?-1:mapCell(migratedHere);
@@ -94,17 +109,23 @@ export function beginJourney(start='') {
 // 새 외계인의 칸: 단어로 정해지는 칸. 다른 외계인이 서 있거나 이미 칠해진 칸이면 다음 후보 칸으로 옮긴다
 // (같은 칸에 둘이 서면 뒤에 놓인 외계인은 정보창도 첫 접촉도 할 수 없다. 옛길 위에 놓이면 외계인과 거기까지의 길이
 // 옛 루트 색이 되어 새 루트 색이 가려진다: 팀 피드백 11/27). 빈 칸을 못 찾으면 외계인만 피한다
-function freeCell(t) {
+export function freeCell(t) {
   const taken=new Set(state.nodes.map(nodeCell));
   for(let k=0;k<64;k++){const cell=hash(k?`${t}#${k}`:t)%CELL_COUNT;if(!taken.has(cell)&&!state.cells[cell])return cell;}
   const start=hash(t)%CELL_COUNT;
   for(let k=0;k<CELL_COUNT;k++){const cell=(start+k)%CELL_COUNT;if(!taken.has(cell))return cell;}
   return start;
 }
-export function addJourneyNode(t,lang,d) {
+export function addJourneyNode(t,lang,d,plan) {
   const nodes=state.nodes.slice();let index=nodes.findIndex(n=>n.t===t&&n.lang===lang);
   if(index<0) {
-    const [lat,lon]=ll(cellVec(freeCell(t)));index=nodes.length;nodes.push({t,lang,lat,lon});
+    const destination=plan?.path.at(-1);
+    const planned=plan?.from===state.here&&validFamilyLeg(plan,destination)&&!nodes.some(n=>nodeCell(n)===destination);
+    const [lat,lon]=ll(cellVec(planned?destination:freeCell(t)));
+    const node={t,lang,lat,lon};
+    if(planned)node.familyLeg={from:plan.from,path:plan.path.slice(),score:plan.score,
+      freshDestination:state.cells[destination]===UNKNOWN,revealed:0,done:false};
+    index=nodes.length;nodes.push(node);
   }
   if(d)nodes[index]={...nodes[index],d};
   const cell=nodeCell(nodes[index]),cells=state.cells.slice(),cellRoots=state.cellRoots.slice(),cellRootSets=state.cellRootSets.slice();
@@ -159,14 +180,16 @@ export function visitCurrent() {
 // root: 걸으면서 처음 밟는 빈 칸을 칠할 루트
 // paintOver: 새로 내는 길이면 true. 다른 루트가 지나간 길 칸도 이 루트 색으로 덮는다(사용자 요청 11/28).
 // 칠해진 길을 따라 되돌아가는 걸음은 false: 옛길 색을 바꾸지 않는다.
-export function queueWalk(path,root=state.activeRoot,paintOver=false) { commit({walkPath:path.filter(validCell),walkRoot:root,walkPaintOver:paintOver,dirty:true}); }
+export function queueWalk(path,root=state.activeRoot,paintOver=false,familyIndex=-1) {
+  commit({walkPath:path.filter(validCell),walkRoot:root,walkPaintOver:paintOver,walkFamily:familyIndex,dirty:true});
+}
 export function nextWalkStep() {
   const next=state.walkPath[0];
   if(next!==undefined)commit({walkPath:state.walkPath.slice(1)});return next;
 }
 export function jumpTo(cell) {
   if(!validCell(cell)||!state.cells[cell])return false;
-  commit({here:cell,walkPath:[],dirty:true});save();return true;
+  commit({here:cell,walkPath:[],walkFamily:-1,dirty:true});save();return true;
 }
 // 이 칸이 속한 루트들: 외계인 칸이면 그 외계인이 들어 있는 여정들, 아니면 그 칸을 칠한 루트들
 export function routesAt(cell) {
@@ -178,12 +201,22 @@ export function routesAt(cell) {
 // 캐릭터도 미끄러져 가지 않고 그 자리에 바로 놓이며, 이후 이어 붙이기·걷기는 그 외계인의 루트를 따른다.
 export function teleportTo(cell,now=performance.now()) {
   if(!validCell(cell)||!state.cells[cell]||state.busy)return false;
-  commit({here:cell,walker:cellVec(cell),walkPath:[],activeRoot:rootAt(cell),lastStep:now,dirty:true});save();return true;
+  commit({here:cell,walker:cellVec(cell),walkPath:[],walkFamily:-1,activeRoot:rootAt(cell),lastStep:now,dirty:true});save();return true;
 }
 // 빈 칸도 밟을 수 있다. 처음 밟은 빈 칸은 이번 걸음의 루트 색으로 칠하고, 이미 칠해진 칸은 그대로 둔다.
 export function stepTo(cell,facing=state.facing,now=performance.now()) {
   if(!validCell(cell))return false;
   const cells=state.cells.slice(),guide=state.guide.slice(),patch={};
+  const familyIndex=state.walkFamily,leg=state.nodes[familyIndex]?.familyLeg;
+  if(leg&&!leg.done&&Number.isInteger(leg.score)) {
+    const isEnd=cell===leg.path.at(-1);
+    const newTile=state.cells[cell]===UNKNOWN||(isEnd&&leg.freshDestination);
+    const nodes=state.nodes.slice();
+    nodes[familyIndex]={...nodes[familyIndex],
+      familyLeg:{...leg,revealed:leg.revealed+Number(newTile),done:isEnd}};
+    patch.nodes=nodes;
+    if(isEnd)patch.walkFamily=-1;
+  }
   const walked=c=>{guide[c]=0;if(cells[c]===PLAN)cells[c]=ROAD;};
   const a=state.route.indexOf(state.here),b=state.route.indexOf(cell);
   if(a>=0&&b>=0&&Math.abs(a-b)<=3)for(let i=Math.min(a,b);i<=Math.max(a,b);i++)walked(state.route[i]);

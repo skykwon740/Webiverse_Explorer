@@ -1,5 +1,6 @@
 // A planet is created when a visitor starts a new word journey. Its journey and
 // discovery data remain isolated under that planet's storage keys.
+import {expeditionPoints} from './ranks.js';
 const KEY='umm.planets';
 let current=0;
 
@@ -50,12 +51,22 @@ export function setPlanet(id,storage=globalThis.localStorage) { if(!planetExists
 export function currentPlanet() { return current?planetById(current):null; }
 // The new user-created galaxy must not accidentally adopt data from the old
 // preset planet 1, so even its first planet receives a namespaced key.
-export const storageKey=(base,id=current)=>`${base}@${id}`;
+// 행성을 고르지 않은 상태(0번: 앱은 저장·불러오기 전에 늘 행성을 고른다, 검사 코드에서만 쓰인다)는 접미사 없는 키
+export const storageKey=(base,id=current)=>id?`${base}@${id}`:base;
 
 // Compatibility helpers for mission/rank UI. There is no unlock chain now.
 export const UNLOCK_NEED=0;
 export function metOn(storage,id) {
   try {const s=JSON.parse(storage?.getItem(storageKey('umm.mission',id)));return Array.isArray(s?.met)?new Set(s.met).size:0;} catch {return 0;}
+}
+// 계급 점수 = 만난 외계인 수 + 가족 탐사 점수 (PR #29: 새 탐사 타일 8칸마다 1점)
+export function rankScoreOn(storage,id) {
+  let points=0;
+  try {
+    const saved=JSON.parse(storage?.getItem(storageKey('webglobe3',id)));
+    if(Array.isArray(saved?.n))points=expeditionPoints(saved.n);
+  } catch {}
+  return metOn(storage,id)+points;
 }
 export const isUnlocked=(storage,id)=>planetExists(storage,id);
 export const nextPlanet=()=>null;
