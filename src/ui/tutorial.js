@@ -195,7 +195,7 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
     // 계급: 위쪽 게이지를 밝히고 설명한다. 게이지에 마우스 올리기·남은 점수·현재 계급 안내는 뺐다 (2026-12-05)
     radio.spot(areaOf(...HOOKS.gauge));
     await guard(radio.line('외계인을 많이 만날수록 계급이 오른다.'));
-    await guard(radio.line('먼 외계인을 찾아갈수록 승급 점수를 추가로 얻는다.'));
+    await guard(radio.line('먼 외계인을 찾아갈수록 승급 점수를 추가로 얻는다. (10km마다 +1점)'));
     // 다른 행성으로 가는 검색창, 행성계로 돌아가는 버튼을 차례로 밝힌다
     radio.spot(HOOKS.input);
     await guard(radio.line('새 단어를 입력하면 새 행성으로 떠난다. 계속 이 행성을 탐험할 수도 있다.'));

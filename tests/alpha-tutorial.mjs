@@ -58,7 +58,7 @@ const tutorial=source['src/ui/tutorial.js'];
 assert.ok(tutorial.includes('도착하면 정보창이 뜬다.'));
 // 2026-12-05 뺀 대사: 정보창 닫았다 열기, 하트·메모, 가족 찾는 중, 게이지에 마우스 올리기, 남은 점수, 같은 외계인 한 번
 assert.equal(/정보창을 닫았다가|메모를 남기면|가족의 위치를 찾는 중|게이지에 마우스를 올려|점 남았다|한 번만 센다|8칸/.test(tutorial.replace(/\/\/.*$/gm,'')),false);
-assert.ok(tutorial.includes('먼 외계인을 찾아갈수록 승급 점수를 추가로 얻는다.'),'승급 가산점 안내 (문구 12/05 Esther)');
+assert.ok(tutorial.includes('먼 외계인을 찾아갈수록 승급 점수를 추가로 얻는다. (10km마다 +1점)'),'승급 가산점 안내 (문구 12/05 Esther)');
 assert.ok(tutorial.includes('드래그해서 행성을 돌려 보자.')&&tutorial.includes('휠을 굴려 확대하거나 축소해 보자.'));
 assert.ok(tutorial.includes('만나고 싶은 가족을 눌러라.')&&tutorial.includes('↻'));
 assert.ok(tutorial.includes('state.walkPath.length===0'),'waits for the walk to end at the new alien');
