@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {orbitLayout,orbitPoint} from '../src/ui/home.js';
 import {fillRows} from '../src/content/images.js';
+import {readFileSync} from 'node:fs';
 
 const four=orbitLayout(4);
 assert.equal(four.orbits.length,4);
@@ -23,4 +24,8 @@ assert.ok(orbitPoint(four.orbits[0],0).z===100);
 assert.equal(fillRows(Array(30).fill(0)).length,28,'4칸 격자의 마지막 줄을 꽉 채운다');
 assert.equal(fillRows(Array(3).fill(0)).length,3,'한 줄도 안 되면 그대로');
 assert.equal(fillRows(Array(32).fill(0)).length,32);
+// 행성이 있으면 가장 바깥 궤도에 [+ 새 행성] 칸이 돌고, 누르면 새 행성 만들기(onCreate)로 간다
+const home=readFileSync(new URL('../src/ui/home.js',import.meta.url),'utf8');
+assert.match(home,/home-planet home-add[\s\S]*?add\.addEventListener\('click',\(\)=>onCreate\?\.\(\)\)[\s\S]*?slots\.push\(item\)/);
+assert.doesNotMatch(home,/home-placeholder|<b>행성을 만들어보세요/,'행성이 없을 때도 [+ 새 행성] 칸을 쓴다');
 console.log('PASS home-orbit');
