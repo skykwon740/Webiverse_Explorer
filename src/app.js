@@ -1,9 +1,9 @@
 import {state,load,initializeWalker,tickAnimation,nextWalkStep,requestRedraw,consumeRedraw,updateNodeDescription,flushMovementSave} from './core/state.js';
-import {resize,render,project,PX} from './world/renderer.js';
+import {resize,render,project,PX,setFamilyPreview} from './world/renderer.js';
 import {initializeCamera,focusCamera,followWalker,tickCamera,resumeTracking} from './world/camera.js';
 import {createNavigation} from './world/navigation.js';
 import {bindInput} from './world/input.js';
-import {nodeCell} from './core/grid.js';
+import {nodeCell,cellVec} from './core/grid.js';
 import {loadInterests} from './core/interests.js';
 import {createMemo} from './ui/memo.js';
 import {createJourney} from './journey.js';
@@ -44,18 +44,34 @@ function startGame() {
   // 이동할 때 발걸음 소리 (사용자 결정 11/25: 끄기 토글 없이 항상)
   const footsteps=createFootsteps({enabled:true});
   const results=createResults({
-    async onChoose(from,family) {
-      const node=await journey.extend(family.t,from.lang,family.d);
+    async onChoose(from,family,plan) {
+      const node=await journey.extend(family.t,from.lang,family.d,plan);
       if(!node)return;
       next=node;
       navigation.approach(node,autoMove.checked);
     },
+    planFamily(from,family,reserved) {
+      const blocked=['resultActions','side','top'].map(id=>document.getElementById(id).getBoundingClientRect());
+      const visible=cell=>{
+        const point=project(cellVec(cell));
+        if(!point)return false;
+        const x=point.x*PX,y=point.y*PX;
+        return x>=8&&x<=innerWidth-8&&y>=8&&y<=innerHeight-8&&
+          !blocked.some(rect=>x>=rect.left-8&&x<=rect.right+8&&y>=rect.top-8&&y<=rect.bottom+8);
+      };
+      return navigation.planFamily(from,family,reserved,visible);
+    },
+    onPreview:setFamilyPreview,
     onFirstContact:node=>emit('contact',node),
   });
   function arrive() {
     results.arrive();
     memo.show(state.nodes.find(n=>nodeCell(n)===state.here));
-    if(next&&nodeCell(next)===state.here){next=null;setStatus();}
+    if(next&&nodeCell(next)===state.here) {
+      const leg=state.nodes.find(node=>nodeCell(node)===state.here)?.familyLeg;
+      next=null;
+      setStatus(leg?.done&&leg.revealed?`새 타일 ${leg.revealed}칸을 밝혔다.`:'');
+    }
     emit('arrive');
   }
   const journey=createJourney({

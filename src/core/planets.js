@@ -1,6 +1,6 @@
 // 행성계: 행성 목록, 지금 탐험 중인 행성, 행성별 저장 키, 잠금 해제 (팀 결정: 홈화면·잠금된 새로운 행성·행성마다 진행도).
 // 1번 행성은 예전 저장 키를 그대로 쓴다 → 이미 하던 탐험이 그대로 1번 행성이 된다.
-import {RANKS} from './ranks.js';
+import {RANKS,expeditionPoints} from './ranks.js';
 
 // ground = 아직 밝혀지지 않은 땅의 명암 4단계 (어두움 → 밝음). 1번은 원래 지구본 색
 // alien = 그 행성 외계인의 생김새 (피드백 11/30-12: 행성이 달라지면 외계인 생김새도 달라지면 좋겠다)
@@ -58,12 +58,20 @@ export function metOn(storage,id) {
     return Array.isArray(s?.met)?new Set(s.met.filter(x=>typeof x==='string')).size:0;
   } catch { return 0; }
 }
+export function rankScoreOn(storage,id) {
+  let points=0;
+  try {
+    const saved=JSON.parse(storage?.getItem(storageKey('webglobe3',id)));
+    if(Array.isArray(saved?.n))points=expeditionPoints(saved.n);
+  } catch {}
+  return metOn(storage,id)+points;
+}
 export function isUnlocked(storage,id) {
   if(!planetExists(storage,id))return false;
-  return id===1||metOn(storage,id-1)>=UNLOCK_NEED;
+  return id===1||rankScoreOn(storage,id-1)>=UNLOCK_NEED;
 }
 // [+ 새 행성]: 마지막 행성에서 '행성의 지배자'가 되면 새 행성을 하나 더 만들 수 있다 (사용자 결정 2026-12-01)
-export const canAddPlanet=(storage=globalThis.localStorage)=>metOn(storage,planetCount(storage))>=UNLOCK_NEED;
+export const canAddPlanet=(storage=globalThis.localStorage)=>rankScoreOn(storage,planetCount(storage))>=UNLOCK_NEED;
 export function addPlanet(storage=globalThis.localStorage) {
   if(!canAddPlanet(storage))return null;
   const extra=extraCount(storage)+1;

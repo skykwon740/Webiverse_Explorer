@@ -1,7 +1,7 @@
 // 홈화면 = 행성계 (팀 결정: 홈화면 · 잠금된 새로운 행성 · 행성마다 진행도 · 행성계 마지막 페이지).
 // 처음 들어올 때와 탐험을 마친 뒤에 같은 화면을 본다. 행성에는 지금까지 걸어온 길이 무늬로 남는다.
 import {createStarfield} from './stars.js';
-import {planetList,isUnlocked,metOn,canAddPlanet,addPlanet} from '../core/planets.js';
+import {planetList,isUnlocked,metOn,rankScoreOn,canAddPlanet,addPlanet} from '../core/planets.js';
 import {readPlanetMap} from '../core/planet-map.js';
 import {RANKS,rankOf,gaugeSegments} from '../core/ranks.js';
 import {cellOf,cellVec,ll} from '../core/grid.js';
@@ -39,8 +39,8 @@ export function drawPlanet(canvas,planet,{paint=new Map(),here=-1}={},locked=fal
   }
 }
 
-function meter(met) {
-  return `<span class="home-meter" aria-hidden="true">${gaugeSegments(met).map(s=>
+function meter(met,score) {
+  return `<span class="home-meter" aria-hidden="true">${gaugeSegments(score).map(s=>
     `<span style="flex-grow:${s.to-s.from};--c:${s.rank.visor}"><i style="width:${(s.fill*100).toFixed(1)}%"></i></span>`).join('')}</span>
     <small>만난 외계인 ${met}명</small>`;
 }
@@ -73,14 +73,15 @@ export function createHome({storage,onEnter}) {
   const list=root.querySelector('.home-planets'),space=root.querySelector('.home-space'),system=root.querySelector('.home-system'),spinning=[];
   const planets=planetList(storage),slots=[];
   for(const planet of planets) {
-    const open=isUnlocked(storage,planet.id),met=metOn(storage,planet.id),rank=rankOf(met).rank;
+    const open=isUnlocked(storage,planet.id),met=metOn(storage,planet.id);
+    const score=rankScoreOn(storage,planet.id),rank=rankOf(score).rank;
     const item=document.createElement('li'),button=document.createElement('button');
     button.type='button';button.className='home-planet';button.dataset.id=String(planet.id);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;canvas.setAttribute('aria-hidden','true');
     button.append(canvas);
     // 잠금 조건에는 바로 앞 행성 이름을 표시한다.
     button.insertAdjacentHTML('beforeend',open
-      ?`<b>${planet.name}</b><span class="home-rank">${rank.name}</span>${meter(met)}`
+      ?`<b>${planet.name}</b><span class="home-rank">${rank.name}</span>${meter(met,score)}`
       :`<b>${planet.name}</b><span class="home-lock">잠김</span><small>${planets[planets.indexOf(planet)-1]?.name}에서 ‘${RANKS.at(-1).name}’ 달성 시 개방</small>`);
     if(open)button.addEventListener('click',()=>onEnter(planet.id));
     else button.setAttribute('aria-disabled','true');
