@@ -23,7 +23,7 @@
 .home-share-modal[hidden] {display:none;}
 .home-share-card {position:relative;width:min(380px,100%);padding:24px;background:var(--bg);border:2px solid var(--ui);display:grid;justify-items:center;gap:12px;}
 .home-share-card h2 {font:inherit;color:var(--bg);background:var(--ui);padding:3px 10px;margin-bottom:4px;}
-.home-share-close {position:absolute;right:8px;top:8px;border-color:var(--dim);padding:2px 8px;}
+.home-share-close {position:absolute;right:8px;top:8px;}
 .home-qr {width:232px;height:232px;display:grid;place-items:center;background:white;}
 .home-qr img,.home-qr canvas {max-width:216px;max-height:216px;}
 .home-qr.error {padding:20px;background:var(--bg);border:2px dashed #d76c6c;color:#ff9b9b;text-align:center;font-size:12px;line-height:1.6;}

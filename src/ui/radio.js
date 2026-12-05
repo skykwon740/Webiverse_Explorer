@@ -45,7 +45,7 @@ export function createRadio() {
   box.setAttribute('role','dialog');box.setAttribute('aria-label','본부 무전');
   box.innerHTML=`${radioIcon()}<span class="d-label">[본부]</span><span class="d-step"></span>
     <p class="d-text" aria-live="polite"></p><button type="button" class="d-more" hidden>다음 ▶</button>
-    <button type="button" class="d-skip">닫기</button>`;
+    <button type="button" class="d-skip x-close" aria-label="튜토리얼 닫기">×</button>`;
   document.body.append(shade,box);
   const textEl=box.querySelector('.d-text'),stepEl=box.querySelector('.d-step');
   const moreEl=box.querySelector('.d-more'),skipEl=box.querySelector('.d-skip');

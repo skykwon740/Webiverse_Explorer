@@ -161,7 +161,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   root.querySelector('.home-summary').innerHTML=`<div><b>${totalMet}</b><span>만난 외계인</span></div><div><b>${planets.length}</b><span>생성된 행성 개수</span></div><div><b>${rankCount}</b><span>정복한 행성 개수<small>1급이 된 행성 수</small></span></div>`;
   const modal=root.querySelector('.home-share-modal');
   root.querySelector('.home-share').addEventListener('click',async()=>{
-    modal.hidden=false;modal.innerHTML='<div class="home-share-card"><button type="button" class="home-share-close" aria-label="닫기">×</button><h2>내 행성계 공유하기</h2><div class="home-qr" aria-label="공유 QR 코드"></div><label for="home-share-link">공유 링크</label><div class="home-link-row"><input id="home-share-link" readonly><button type="button" class="home-copy">링크 복사</button></div><p class="home-share-status" role="status"></p></div>';
+    modal.hidden=false;modal.innerHTML='<div class="home-share-card"><button type="button" class="home-share-close x-close" aria-label="공유 창 닫기">×</button><h2>내 행성계 공유하기</h2><div class="home-qr" aria-label="공유 QR 코드"></div><label for="home-share-link">공유 링크</label><div class="home-link-row"><input id="home-share-link" readonly><button type="button" class="home-copy">링크 복사</button></div><p class="home-share-status" role="status"></p></div>';
     const link=modal.querySelector('input'),status=modal.querySelector('.home-share-status'),qr=modal.querySelector('.home-qr');
     try {
       link.value=await makeShareUrl(storage);await renderQr(qr,link.value);

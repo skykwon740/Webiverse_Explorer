@@ -79,7 +79,7 @@ function drawLabels() {
     const cls = !inTrip ? 'lb old' : entered ? 'lb in' : 'lb';
     const f = pose(p, n), reach = f.h + 3;
     const lx = f.bx + f.ux * reach, ly = f.by + f.uy * reach;
-    if (nodeCell(n) === state.here && !resultEl.hidden) { placeOpen(lx * PX, ly * PX, (p.y + cellPx() * 0.25) * PX + 8); return; }   // the open window takes the label's place
+    if (nodeCell(n) === state.here && !resultEl.hidden) { placeOpen(lx * PX, ly * PX, (p.y + cellPx() * 0.25) * PX + 8, p.x * PX, f.h * PX); return; }   // the open window takes the label's place
     html += `<span class="${cls}" style="left:${lx*PX}px;top:${ly*PX - 4}px">${esc(n.t)}</span>`;
   });
   const destination=state.walkPath.at(-1);
@@ -91,37 +91,28 @@ function drawLabels() {
 }
 // the info window floats over the building, kept inside the area the panels leave free.
 // An open window goes above the label, else below the character, else beside the alien so it stays in sight.
-function placeOpen(x, y, below) {
+function placeOpen(x, y, below, charX = x, charH = 0) {
   const w = resultEl.offsetWidth, h = resultEl.offsetHeight, side = document.getElementById('side').offsetWidth;
   const top = document.getElementById('top').offsetHeight;
   resultEl.style.visibility = 'visible';
   if (resultEl.classList.contains('open') && innerWidth <= 600) { resultEl.style.left = resultEl.style.top = ''; placeViewer(); return; }   // bottom sheet
-  // 보기 창(위키백과 원문·이미지)은 정보창 바로 오른쪽에 붙는다. 둘이 함께 패널 왼쪽 빈 곳에 들어가도록 정보창 자리를 그만큼 왼쪽으로 제한한다
-  const right = innerWidth - side - (viewerEl.hidden ? 0 : viewerEl.offsetWidth + VIEWER_GAP), clampX = v => Math.max(w/2 + 8, Math.min(right - w/2 - 8, v));
+  // 접힌 정보창(이름표 자리)은 패널 왼쪽 빈 곳 안에
+  const right = innerWidth - side, clampX = v => Math.max(w/2 + 8, Math.min(right - w/2 - 8, v));
   if (!resultEl.classList.contains('open')) {
     resultEl.style.left = clampX(x) + 'px';
     resultEl.style.top = Math.max(top + h + 8, Math.min(innerHeight - 8, y)) + 'px'; return;
   }
   const minY = top + 8, maxY = innerHeight - 8, gap = 40;
-  // 포인터가 창 위에 있으면 높이가 바뀌어도 자리를 다시 고르지 않는다. 가족 설명(hover)·↻로 높이가 바뀔 때마다 위/아래/옆을
-  // 다시 고르면 창이 커서 밑에서 달아났다 돌아오기를 되풀이한다(떨림). 보기 창이 열려 좁아지면 옆으로, 화면 아래로 넘치면 위로만 민다
-  if (resultEl.matches?.(':hover') && resultEl.style.top) {
-    resultEl.style.left = clampX(parseFloat(resultEl.style.left)) + 'px';
-    resultEl.style.top = Math.max(minY, Math.min(parseFloat(resultEl.style.top), maxY - h)) + 'px'; placeViewer(); return;
-  }
-  let left = x, boxTop;
-  if (y - h >= minY) boxTop = y - h;
-  else if (below + h <= maxY) boxTop = below;
-  else {
-    boxTop = Math.max(minY, Math.min(maxY - h, (y + below) / 2 - h / 2));
-    if (x + gap + w <= right - 8) left = x + gap + w / 2;
-    else if (x - gap - w >= 8) left = x - gap - w / 2;
-  }
-  resultEl.style.left = clampX(left) + 'px';
-  resultEl.style.top = boxTop + 'px';
+  // 펼친 정보창은 늘 캐릭터 바로 오른쪽, 캐릭터 높이 가운데 (사용자 요청 12/05: 캐릭터를 가리지 않게, 자리를 바꾸지 않게).
+  // 위아래만 화면 안으로 맞추고, 옆으로는 옮기지 않는다 (오른쪽이 좁으면 패널 위로 겹쳐도 그 자리)
+  const reach = Math.max(gap, charH / 2 + 16), mid = (y + below) / 2;
+  resultEl.style.left = charX + reach + w / 2 + 'px';
+  // 포인터가 창 위에 있으면 높이가 바뀌어도 위아래 자리를 다시 고르지 않는다 (가족 설명·↻로 높이가 바뀔 때 떨림 방지). 넘칠 때만 위로
+  if (resultEl.matches?.(':hover') && resultEl.style.top) resultEl.style.top = Math.max(minY, Math.min(parseFloat(resultEl.style.top), maxY - h)) + 'px';
+  else resultEl.style.top = Math.max(minY, Math.min(maxY - h, mid - h / 2)) + 'px';
   placeViewer();
 }
-// 보기 창을 정보창 오른쪽에 윗선을 맞춰 붙인다. 좁은 화면(위쪽에 겹쳐 뜨는 판)이거나 닫혀 있으면 CSS 기본 자리로 둔다
+// 보기 창은 정보창 바로 오른쪽에 윗선을 맞춰 붙인다. 좁은 화면(위쪽에 겹쳐 뜨는 판)이거나 닫혀 있으면 CSS 기본 자리로 둔다
 const VIEWER_GAP = 8;
 function placeViewer() {
   const free = !viewerEl.hidden && innerWidth > 600 && resultEl.classList.contains('open') && !resultEl.hidden;
@@ -129,6 +120,7 @@ function placeViewer() {
   // 펼친 정보창은 style.left가 가운데(translate -50%), style.top이 윗선이다
   const infoRight = parseFloat(resultEl.style.left) + resultEl.offsetWidth / 2, infoTop = parseFloat(resultEl.style.top);
   const top = document.getElementById('top').offsetHeight;
+  // 자리가 있든 없든 늘 정보창 바로 오른쪽 (사용자 요청 12/05)
   viewerEl.style.right = 'auto';
   viewerEl.style.left = infoRight + VIEWER_GAP + 'px';
   viewerEl.style.top = Math.max(top + 8, Math.min(innerHeight - viewerEl.offsetHeight - 8, infoTop)) + 'px';
