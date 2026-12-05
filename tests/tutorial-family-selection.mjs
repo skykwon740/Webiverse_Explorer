@@ -59,7 +59,7 @@ for(const [count,auto] of [[3,true],[1,false]]) {
   assert.equal(finished,true);assert.equal(closed,true);
   assert.equal(tutorial.isRunning(),false);assert.equal(progress().tutorial,true);
   assert.equal(lines.at(-1),'훈련 종료.','training ends with the very last line (2026-12-05)');
-  const rank=lines.indexOf('외계인을 많이 만날수록 본인의 계급이 상승한다.');
+  const rank=lines.indexOf('외계인을 많이 만날수록 계급이 오른다.');
   assert.ok(lines[rank-2].startsWith('드래그하면')&&lines[rank-1].startsWith('휠을 굴리면'),'controls are practised right before the rank part');
   assert.ok(lines.includes('먼 외계인을 찾아갈수록 승급 점수를 추가로 얻는다.'));
   assert.equal(lines.filter(l=>l.startsWith('드래그하면')).length,1,'controls are practised once');

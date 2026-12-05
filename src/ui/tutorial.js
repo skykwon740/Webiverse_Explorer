@@ -157,7 +157,7 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
       await guard(Promise.race([hovered,started]));
       // 거리 = 관련도 (PR #29): 관련 깊은 가족일수록 가깝고, 1km마다 한 칸을 걷는다
       if(!chosen)await guard(Promise.race([radio.line('관련이 깊은 가족일수록 가깝다. 1km마다 땅 한 칸을 걸어간다.'),started]));
-      if(!chosen)radio.line('가족 하나를 눌러 만나러 가라. ↻를 누르면 다른 가족을 찾는다.',{click:false});
+      if(!chosen)radio.line('만나고 싶은 가족을 눌러라. ↻를 누르면 다른 가족이 나온다.',{click:false});
       await guard(started);radio.spot('clear');
       await guard(ended);
       if(state.trip.length<=before){radio.spot(HOOKS.window);await guard(radio.line('추적 실패. 다시 시도하라.'));continue;}
@@ -187,14 +187,14 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
     // 조작 안내는 가족을 따라 한 번 걸어 본 뒤, 훈련 종료 직전에 (사용자 요청 11/30). 직접 해 봐야 넘어간다 (피드백 12/05-22)
     const touch=globalThis.matchMedia?.('(pointer: coarse)').matches;
     let done=actions.turned();
-    radio.line(touch?'행성을 끌어서 돌려라.':'드래그하면 행성을 돌릴 수 있다.',{click:false});
+    radio.line(touch?'행성을 끌면 돌릴 수 있다.':'드래그하면 행성을 돌릴 수 있다.',{click:false});
     await until(done);
     done=actions.zoomed();
-    radio.line(touch?'두 손가락으로 확대하거나 축소하라.':'휠을 굴리면 확대하거나 축소할 수 있다.',{click:false});
+    radio.line(touch?'두 손가락으로 확대하거나 축소할 수 있다.':'휠을 굴리면 확대하거나 축소할 수 있다.',{click:false});
     await until(done);
     // 계급: 위쪽 게이지를 밝히고 설명한다. 게이지에 마우스 올리기·남은 점수·현재 계급 안내는 뺐다 (2026-12-05)
     radio.spot(areaOf(...HOOKS.gauge));
-    await guard(radio.line('외계인을 많이 만날수록 본인의 계급이 상승한다.'));
+    await guard(radio.line('외계인을 많이 만날수록 계급이 오른다.'));
     await guard(radio.line('먼 외계인을 찾아갈수록 승급 점수를 추가로 얻는다.'));
     // 다른 행성으로 가는 검색창, 행성계로 돌아가는 버튼을 차례로 밝힌다
     radio.spot(HOOKS.input);
