@@ -202,13 +202,15 @@ body.results-open .result-stars {display:block;}
 /* wanderer */
 .d-wanderer {position:fixed;z-index:1;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;}
 .d-wbody canvas {filter:hue-rotate(var(--w-hue,0deg)) drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #b9a3ff);}
-.d-wcall {order:-1;margin-bottom:4px;padding:2px 8px;background:#b9a3ff;color:var(--bg);font:12px 'Galmuri11',monospace;white-space:nowrap;
+.d-wcall {order:-1;margin-bottom:4px;padding:2px 8px;background:#b9a3ff;color:var(--bg);font:12px 'Galmuri11',monospace;line-height:1.5;
+  width:max-content;max-width:240px;text-align:center;word-break:keep-all;   /* 긴 대사는 두 줄로 */
   animation:d-call 1s steps(2) infinite;pointer-events:none;position:relative;}
 .d-wcall::after {content:'';position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:3px solid transparent;border-top-color:#b9a3ff;}
 @keyframes d-call {50%{transform:translateY(-3px);}}
-.d-wring {position:absolute;left:50%;bottom:-4px;width:70%;height:10px;transform:translateX(-50%);border:2px solid #b9a3ff;border-radius:50%;
+/* 발밑 빛 고리: 외계인 몸 폭보다 조금 더(1.6배)까지 퍼진다 (--w-size = 그림 크기, wanderer.js가 확대·축소에 맞춰 넣음) */
+.d-wring {position:absolute;left:50%;bottom:-4px;width:var(--w-size,48px);height:10px;transform:translateX(-50%);border:2px solid #b9a3ff;border-radius:50%;
   animation:d-ring 1.2s ease-out infinite;pointer-events:none;}
-@keyframes d-ring {from{opacity:1;transform:translateX(-50%) scale(.6);}to{opacity:0;transform:translateX(-50%) scale(1.6);}}
+@keyframes d-ring {from{opacity:1;transform:translateX(-50%) scale(.3);}to{opacity:0;transform:translateX(-50%) scale(1.6);}}
 .d-wanderer[hidden] {display:none;}
 .d-wanderer.met .d-wcall,.d-wanderer.met .d-wring {display:none;}
 .d-wbody {display:block;border:0;padding:0;background:none;cursor:pointer;animation:d-bob .52s steps(2) infinite;}
@@ -241,14 +243,21 @@ body.results-open .result-stars {display:block;}
 .d-briefing .d-continue {position:sticky;bottom:0;box-shadow:0 -10px 0 var(--bg);}
 
 /* top bar: found-alien gauge (rank stepper) */
-#top {display:flex;gap:12px;align-items:center;}
+#top {display:grid;grid-template-columns:auto auto 1fr;column-gap:8px;row-gap:14px;align-items:center;}
+/* 계급 게이지 위 '밝힌 칸 수' 막대 (2026-12-05). 두 줄이 같은 칸(이름 | 숫자 | 막대)을 써서 막대 시작이 계급 게이지와 맞는다 */
+#top > #area,#top > #found {display:contents;}
+#area {color:var(--ui);}
+#areaLabel {color:var(--ui);white-space:nowrap;}
+#areaNum {font-weight:normal;color:var(--fg);white-space:nowrap;}
+#areaBar {position:relative;flex:1;height:8px;margin:0 8px;background:var(--dim);}   /* 채운 만큼만 밝고(UI 파랑) 나머지는 어둡게(계급 선과 같은 --dim) */
+#areaBar i {display:block;height:100%;width:0;background:var(--ui);}
 #found {flex:1;min-width:0;gap:8px;}
 #foundLabel,#foundNum {white-space:nowrap;}
 #foundNum {font-weight:normal;color:var(--fg);}
 #foundRank {color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;white-space:nowrap;font-weight:normal;}
 #meter {display:flex;min-width:60px;padding:0;gap:0;}
 /* 단계 표시: 선 위 동그라미(계급이 바뀌는 지점) + 그 아래 계급 이름 */
-#meter.stepper {position:relative;display:block;height:32px;border:0;margin:0 8px;}
+#meter.stepper {position:relative;display:block;height:32px;border:0;margin:0 15px;}   /* 양 끝 동그라미(14px)의 바깥 끝이 밝힌 칸 수 막대 양 끝과 맞게: 막대 여백 8px + 동그라미 반 7px */
 #meter .step-track {position:absolute;top:6px;height:2px;background:var(--dim);}
 #meter .step-track i {display:block;height:100%;width:0;background:var(--ui);}
 #meter .step {position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;}   /* 이름은 선·원에서 떨어져 아래에 */
@@ -263,7 +272,7 @@ body.results-open .result-stars {display:block;}
 #meter .step[data-state="done"] .step-name {color:#9aa7ae;}
 #meter .step[data-state="now"] .step-dot {background:var(--ui);border-color:var(--ui);color:var(--bg);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ui);}
 #meter .step[data-state="now"] .step-name {color:var(--fg);}
-@media(max-width:600px){#top {gap:8px;padding:12px 10px;}#found {gap:6px;font-size:13px;}#foundRank {display:none;}
+@media(max-width:600px){#top {gap:8px;padding:12px 10px;}#found,#area {gap:6px;font-size:13px;}#foundRank {display:none;}
   /* 좁은 화면: 이름이 겹치지 않게 지금 계급 이름만 */
   #meter .step:not([data-state="now"]) .step-name {display:none;}}
 

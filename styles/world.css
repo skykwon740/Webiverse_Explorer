@@ -15,3 +15,12 @@
 .lb.destination {color:var(--ui);border:1px solid var(--ui);}
 /* 캐릭터가 시야 밖일 때만, 오른쪽 패널을 뺀 월드 영역의 아래 가운데에 뜬다 */
 #follow {position:fixed;bottom:16px;left:calc((100vw - min(max(240px, 26vw), 50vw)) / 2);transform:translateX(-50%);z-index:2;white-space:nowrap;}
+
+/* 도착하면 캐릭터 머리 위에 '+N칸'이 떠올랐다 사라진다 (2026-12-05) */
+.float-text {position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap;
+  font-family:'Galmuri11',monospace;font-size:16px;line-height:1;color:var(--ui);
+  text-shadow:2px 0 var(--bg),-2px 0 var(--bg),0 2px var(--bg),0 -2px var(--bg);animation:float-up 1.6s steps(16) forwards;}
+/* 승급 가산점: '+N칸' 위에 주황색으로 */
+.float-text.bonus {color:var(--node);}
+@keyframes float-up {0% {opacity:0;translate:0 6px;} 15% {opacity:1;translate:0 0;} 70% {opacity:1;} 100% {opacity:0;translate:0 -36px;}}
+@media (prefers-reduced-motion: reduce) {.float-text {animation:float-fade 1.6s forwards;} @keyframes float-fade {0%,70% {opacity:1;} 100% {opacity:0;}}}
