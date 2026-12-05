@@ -11,9 +11,8 @@ assert.equal(tourStage({planets:2,met:3,seen:{intro:true}}),'back','한 번에 �
 assert.equal(tourStage({planets:2,met:3,seen:{intro:true,back:true}}),'share');
 assert.equal(tourStage({planets:5,met:9,seen:{intro:true,back:true,share:true}}),null);
 const src=fs.readFileSync(new URL('../src/ui/home-tour.js',import.meta.url),'utf8');
-for(const line of ['본부 연결. 여기는 새롭게 탐험할 미지의 행성계다.','관심 있는 단어 하나를 입력하여 행성 명칭을 지정하라. 여러 단어를 탐험할수록 행성계가 넓어진다.',
-  '‘+ 새 행성’을 눌러 첫 행성을 탐험하라.','‘+ 새 행성’을 누르면 언제든 새 단어로 행성을 하나 더 만들 수 있다.','탐험 기록이 행성계에 반영되었다. 행성에는 걸어온 길이 무늬로 남는다.',
-  '아래 숫자는 행성계 전체 기록이다. 만난 외계인, 만든 행성, 정복한 행성을 확인하라.','행성을 누르면 그 행성으로 돌아가 탐험을 이어 간다.',
+for(const line of ['본부 연결. 여기는 새롭게 탐험할 미지의 행성계다.','‘+ 새 행성’을 눌러 첫 행성을 탐험하라.','탐험 기록이 행성계에 반영되었다. 행성에는 걸어온 길이 무늬로 남는다.',
+  '행성을 누르면 그 행성으로 돌아가 탐험을 이어 간다.',
   '‘내 행성계 공유하기’를 누르면 링크와 QR 코드로 행성계를 보여 줄 수 있다.'])
   assert.ok(src.includes(line),'확정 문구: '+line);
 const home=fs.readFileSync(new URL('../src/ui/home.js',import.meta.url),'utf8');
@@ -25,4 +24,5 @@ assert.equal(b.side,'below');assert.equal(b.top,396);assert.equal(b.left+b.tail,
 b=bubbleSpot({left:600,top:650,width:80,height:80},view);assert.equal(b.side,'above');assert.ok(b.top+110<=650);
 b=bubbleSpot({left:5,top:300,width:40,height:40},view);assert.equal(b.left,12,'왼쪽 끝에서도 화면 안');
 b=bubbleSpot(null,view);assert.equal(b.side,'none');assert.equal(b.left,460);
+assert.equal(/만난 외계인, 만든 행성|언제든 새 단어로 행성을 하나 더|관심 있는 단어 하나를 입력하여/.test(src),false,'뺀 안내 (2026-12-05)');
 console.log('PASS home-tour');

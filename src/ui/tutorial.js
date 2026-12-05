@@ -1,15 +1,14 @@
 // 무전 창 튜토리얼 (「튜토리얼 계획」 문서). B·C 트랙 기능에 연결되어 있다. 임무 브리핑 창 없이 바로 대사로 시작한다.
-//   1/3 입력창 → 첫 외계인 앞에 내림  2/3 정보창 닫았다 다시 열기 · ♡/메모
+//   1/3 입력창 → 첫 외계인 앞에 내림  2/3 정보창
 //   3/3 가족 창 → 가족 3칸(↻로 다시 뽑기) → 고르면 새 외계인이 놓임 → 자동 이동이면 걸어가고, 아니면 클릭해서 이동
-// [다음 ▶] 클릭은 없다 (피드백 12/05-22): 할 일이 있는 대사는 그 동작을 하면, 설명만 있는 대사는 다 읽을 시간이 지나면 넘어간다.
+// [다음 ▶] 버튼은 없다: 할 일이 있는 대사는 그 동작을 하면, 설명만 있는 대사는 무전 창을 누르면 넘어간다 (2026-12-05).
 import {state} from '../core/state.js';
 import {vec,nodeCell} from '../core/grid.js';
 import {on,once} from '../core/events.js';
-import {setTutorialDone,progress,currentRankScore} from '../core/progress.js';
+import {setTutorialDone,progress} from '../core/progress.js';
 import {project,PX} from '../world/renderer.js';
 import {focusCamera} from '../world/camera.js';
 import {camera} from '../world/camera.js';
-import {rankOf} from '../core/ranks.js';
 import {inputRetryLine} from './tutorial-lines.js';
 
 export const HOOKS={
@@ -22,7 +21,8 @@ export const HOOKS={
   familyRule:'#familyRule',  // 위키백과 문서 링크 단어 중 랜덤 3개
   familyGuide:'#familyGuide',
   autoMove:'#autoMove',    // 오른쪽 패널의 자동 이동 토글
-  gauge:'#found',          // 위쪽 계급 게이지 (만난 외계인 수 + 단계)
+  home:'.d-end',           // 오른쪽 패널의 '행성계로 돌아가기' 버튼
+  gauge:['#foundLabel','#meter'],   // 위쪽 계급 게이지 줄 (만난 외계인 수 ~ 계급 칸). #found는 display:contents라 크기가 없어 칸들을 묶어 밝힌다
 };
 
 // 플레이어가 직접 해 보는 동작. 각각 그 동작을 하면 끝나는 Promise를 돌려준다 (테스트에서는 바로 끝나는 것으로 바꾼다)
@@ -129,20 +129,15 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
       // 2/3 정보창: 도착하면 정보창이 저절로 열린다 (이미 열려 있으면 바로 진행). 닫은 뒤에는 외계인을 클릭하면 다시 열린다
       radio.setStep('2/3');
       radio.spot(around(()=>[screen(first)],HOOKS.window));
-      // 정보창을 직접 닫았다가 외계인을 클릭해 다시 열어 본다 (이미 닫혀 있으면 여는 것만)
-      if(visible(HOOKS.window)) {
-        await guard(radio.line('도착하면 정보창이 뜬다.'));
-        radio.line('정보창을 닫았다가, 외계인을 클릭해 다시 열어라.',{click:false});
-        await until(()=>!visible(HOOKS.window));
-      } else radio.line('외계인을 클릭해 정보창을 열어라.',{click:false});
+      // 닫았다 다시 열기 연습·하트/메모 안내는 뺐다 (2026-12-05). 이미 닫혀 있으면 여는 것만 시킨다
+      if(visible(HOOKS.window))await guard(radio.line('도착하면 정보창이 뜬다.'));
+      else radio.line('외계인을 클릭해 정보창을 열어라.',{click:false});
       await until(()=>visible(HOOKS.window)&&visible(HOOKS.story));
       await guard(radio.line('정보창은 외계인을 클릭하면 언제든 다시 열린다.'));
-      await guard(radio.line('‘♡’를 누르거나 메모를 남기면 길 위에 표시된다.'));
 
       // 3/3 가족
       radio.setStep('3/3');radio.spot(null);
-      radio.line('가족의 위치를 찾는 중…',{click:false});
-      await sleep(pause);
+      // '가족의 위치를 찾는 중…' 대사는 뺐다 (2026-12-05). 가족 3칸이 나올 때까지 조용히 기다린다
       await until(()=>$(HOOKS.family)?.children.length||!/찾는 중/.test($(HOOKS.familyGuide)?.textContent??'찾는 중'));
       if(!$(HOOKS.family)?.children.length) {
         await guard(radio.line('새로 만날 가족을 찾지 못했다. 다른 관심사로 출발하라.'));
@@ -168,8 +163,6 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
       if(state.trip.length<=before){radio.spot(HOOKS.window);await guard(radio.line('추적 실패. 다시 시도하라.'));continue;}
       const second=state.nodes[state.trip.at(-1)];
       // 새 외계인이 놓였다. 자동 이동이 켜져 있으면 캐릭터가 걸어가고(카메라는 따라간다), 꺼져 있으면 클릭해서 찾아간다
-      await guard(radio.line('추적 경로 확보.',{click:false}));
-      await sleep(pause);
       const auto=Boolean($(HOOKS.autoMove)?.checked);
       // 걷는 동안 카메라가 캐릭터를 따라가 새 외계인이 화면 밖으로 나가기 쉽다. 그래서
       //  자동 이동: 누를 것이 없으니 밝힌 상자 없이 화면 전체를 그대로 보여 준다
@@ -199,18 +192,18 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
     done=actions.zoomed();
     radio.line(touch?'두 손가락으로 확대하거나 축소하라.':'휠을 굴려 확대하거나 축소하라.',{click:false});
     await until(done);
-    // 계급: 위쪽 게이지만 밝히고, 게이지를 직접 확인해야 넘어간다 (피드백 12/05-24)
-    radio.spot(HOOKS.gauge);
-    await guard(radio.line('훈련 종료. 계급: 견습 우주인.'));
-    await guard(radio.line('외계인을 만나면 계급 점수가 오른다. 같은 외계인은 한 번만 센다.'));
-    await guard(radio.line('처음 밟는 땅을 8칸 밝힐 때마다 1점이 더해진다. 먼 가족을 찾아갈수록 점수가 많이 쌓인다.'));
-    radio.line('위쪽 계급 게이지에 마우스를 올려 확인하라.',{click:false});
-    await guard(actions.touched(HOOKS.gauge));
-    const r=rankOf(currentRankScore());
-    await guard(radio.line(r.next?`현재 ${r.rank.name}. 다음 계급 ${r.next.name}까지 ${r.left}점 남았다.`:`현재 ${r.rank.name}.`));
-    radio.spot(false);
-    await guard(radio.line('새 단어를 입력하면 새 행성으로 떠난다. 이 행성을 더 탐험하려면 가족을 골라라.'));
+    // 계급: 위쪽 게이지를 밝히고 설명한다. 게이지에 마우스 올리기·남은 점수·현재 계급 안내는 뺐다 (2026-12-05)
+    radio.spot(areaOf(...HOOKS.gauge));
+    await guard(radio.line('외계인을 만나면 계급 점수가 오른다.'));
+    await guard(radio.line('먼 가족을 찾아갈수록 승급 점수를 추가로 얻는다. (10km마다 +1점)'));
+    // 다른 행성으로 가는 검색창, 행성계로 돌아가는 버튼을 차례로 밝힌다
+    radio.spot(HOOKS.input);
+    await guard(radio.line('새 단어를 입력하면 새 행성으로 떠난다. 계속 이 행성을 탐험할 수도 있다.'));
+    radio.spot(HOOKS.home);
     await guard(radio.line('탐험을 마치면 ‘행성계로 돌아가기’를 눌러 행성계와 전체 기록을 확인하라.'));
+    // '훈련 종료'는 맨 마지막에 (2026-12-05: 중간에 나와 어색함)
+    radio.spot(false);
+    await guard(radio.line('훈련 종료.'));
   }
 
   function skip() { skipped?.resolve(SKIP); }
