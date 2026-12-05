@@ -8,7 +8,6 @@ import {createTutorial} from './tutorial.js';
 import {createEnding} from './ending.js';
 import {createWanderer} from './wanderer.js';
 import {createGauge} from './gauge.js';
-import {createCollection} from './collection.js';
 import {createPromotion} from './promotion.js';
 
 export function createMission({startJourney,onHome}) {
@@ -17,7 +16,6 @@ export function createMission({startJourney,onHome}) {
   const radio=createRadio();
   const gauge=createGauge();
   const promotion=createPromotion();
-  createCollection();
   const ending=createEnding({onReplayTutorial:()=>begin(),onHome});
   const tutorial=createTutorial({radio,onFinish(first){emit('tutorialDone');announce(first?-1:undefined);}});
 

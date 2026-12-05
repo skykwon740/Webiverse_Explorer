@@ -234,7 +234,7 @@ body.results-open .result-stars {display:block;}
 .d-briefing .d-ladder li {padding-block:2px;}
 .d-briefing .d-continue {position:sticky;bottom:0;box-shadow:0 -10px 0 var(--bg);}
 
-/* top bar: found-alien gauge (rank stepper) + collection button */
+/* top bar: found-alien gauge (rank stepper) */
 #top {display:flex;gap:12px;align-items:center;}
 #found {flex:1;min-width:0;gap:8px;}
 #foundLabel,#foundNum {white-space:nowrap;}
@@ -257,20 +257,9 @@ body.results-open .result-stars {display:block;}
 #meter .step[data-state="done"] .step-name {color:#9aa7ae;}
 #meter .step[data-state="now"] .step-dot {background:var(--ui);border-color:var(--ui);color:var(--bg);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ui);}
 #meter .step[data-state="now"] .step-name {color:var(--fg);}
-.c-open {flex:none;font-size:12px;padding:2px 8px;white-space:nowrap;}
 @media(max-width:600px){#top {gap:8px;padding:12px 10px;}#found {gap:6px;font-size:13px;}#foundRank {display:none;}
   /* 좁은 화면: 이름이 겹치지 않게 지금 계급 이름만 */
   #meter .step:not([data-state="now"]) .step-name {display:none;}}
-
-/* collection dialog */
-.c-box .journey-group {margin-bottom:14px;}
-.c-box ul {list-style:none;}
-.c-box li {border-left:2px solid var(--route-color,var(--dim));padding:0 0 10px 10px;}
-.c-word {display:flex;gap:8px;align-items:baseline;}
-.c-heart {color:var(--dim);}
-.c-heart.on {color:#ff8fb1;}
-.c-memo {margin-top:3px;color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;}
-.c-empty {margin-bottom:14px;color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;}
 
 /* 승진 배너 + 작은 외계인 말풍선 (피드백 11/30-7) */
 /* 승진 배너: 위쪽 가운데에 잠깐 떴다 사라진다. 행성의 지배자(.final)만 화면 가운데 + 배경 어둡게 + X로 닫기. 상자 모양은 같다 */

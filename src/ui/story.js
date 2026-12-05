@@ -108,7 +108,7 @@ export function createStory({onChoose,onFirstContact,onToggle,planFamily,onPrevi
   function open(n) {
     if(node)return;
     node=n;titleEl.textContent=`“${n.t}”의 가족들`;
-    ruleEl.textContent=`“${n.t}” 위키백과 문서 속 링크된 단어들 중 무작위로 고른 3개이다. 만나고 싶은 단어를 선택하라.`;
+    ruleEl.textContent='위키백과 문서 속 링크된 단어들 중 무작위로 고른 3개이다.\n만나고 싶은 단어를 선택하라.';   // 줄바꿈은 CSS pre-line
     storyEl.hidden=false;familyEl.hidden=false;onToggle(true);
     // 처음 열면 만난 외계인이 된다 (문서당 1회, 사용자 결정 2026-11-21). 저장된 깃발로 판단한다
     if(visitCurrent())onFirstContact?.(n);

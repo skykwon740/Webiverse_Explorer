@@ -92,7 +92,7 @@ assert.equal($('resultActions').hidden,false);assert.equal($('story').hidden,fal
 // 이동 조작(가족 고르기)은 정보창과 따로 뜬다. 가족 기준을 구체적으로 적는다 (12/05 정보창 수정 21·23)
 assert.equal($('familyPanel').hidden,false);
 assert.equal($('familyTitle').textContent,'“농구”의 가족들');
-assert.equal($('familyRule').textContent,'“농구” 위키백과 문서 속 링크된 단어들 중 무작위로 고른 3개이다. 만나고 싶은 단어를 선택하라.');
+assert.equal($('familyRule').textContent,'위키백과 문서 속 링크된 단어들 중 무작위로 고른 3개이다.\n만나고 싶은 단어를 선택하라.');
 // 위키백과 원문은 정보창 안 첫 문장 아래에 늘 열려 있다. 원문 버튼은 없다. 이미지 창은 '이미지 더보기'로만 (12/05 정보창 수정)
 assert.equal($('wikiFrame').hidden,false);assert.match($('wikiFrame').src,/^https:\/\/ko\.wikipedia\.org\/wiki\/.*\?useformat=mobile$/);
 assert.equal($('viewer').hidden,true,'image window stays closed until asked');
@@ -140,6 +140,11 @@ assert.equal($('storyRetry').hidden,true);assert.equal(names().length,3);
 $('heart').fire('click');assert.equal(getInterest(here()).heart,true);assert.equal($('heart').attrs['aria-pressed'],'true');assert.equal($('heart').textContent,'♥');
 $('memoText').value='첫 메모';$('memoText').fire('input');assert.equal(getInterest(here()).memo,'');assert.equal($('memoCount').textContent,'4/500');
 await settle();assert.equal(getInterest(here()).memo,'첫 메모','saved shortly after typing');assert.equal($('memoStatus').textContent,'');
+// 관심·메모는 따로 모아 보는 창 없이 오른쪽 탐험 경로 목록의 그 단어 옆(하트)·아래(메모)에 바로 보인다 (12/05 사용자 요청)
+assert.match($('chain').innerHTML,/data-node="0">농구<\/button><span class="r-heart"[^>]*>♥<\/span>/);
+assert.match($('chain').innerHTML,/<p class="r-memo"><img class="r-memo-icon" src="assets\/memo-bubble\.png" alt="메모"[^>]*><span>첫 메모<\/span><\/p>/,'memo shows with the small speech-bubble icon');
+assert.equal(fs.existsSync(new URL('../src/ui/collection.js',import.meta.url)),false,'no separate 관심·메모 window');
+assert.equal(fs.readFileSync(new URL('../src/ui/mission.js',import.meta.url),'utf8').includes('createCollection'),false);
 // 7) 이미지 더보기: 정보창 옆 이미지 창. 원문은 정보창 안에 그대로
 $('openImages').fire('click');
 assert.equal($('viewer').hidden,false);assert.equal($('wikiFrame').hidden,false,'article stays in the info window');
