@@ -196,13 +196,15 @@ body.results-open .result-stars {display:block;}
 /* wanderer */
 .d-wanderer {position:fixed;z-index:1;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;}
 .d-wbody canvas {filter:hue-rotate(var(--w-hue,0deg)) drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #b9a3ff);}
-.d-wcall {order:-1;margin-bottom:4px;padding:2px 8px;background:#b9a3ff;color:var(--bg);font:12px 'Galmuri11',monospace;white-space:nowrap;
+.d-wcall {order:-1;margin-bottom:4px;padding:2px 8px;background:#b9a3ff;color:var(--bg);font:12px 'Galmuri11',monospace;line-height:1.5;
+  width:max-content;max-width:240px;text-align:center;word-break:keep-all;   /* 긴 대사는 두 줄로 */
   animation:d-call 1s steps(2) infinite;pointer-events:none;position:relative;}
 .d-wcall::after {content:'';position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:3px solid transparent;border-top-color:#b9a3ff;}
 @keyframes d-call {50%{transform:translateY(-3px);}}
-.d-wring {position:absolute;left:50%;bottom:-4px;width:70%;height:10px;transform:translateX(-50%);border:2px solid #b9a3ff;border-radius:50%;
+/* 발밑 빛 고리: 외계인 몸 폭보다 조금 더(1.6배)까지 퍼진다 (--w-size = 그림 크기, wanderer.js가 확대·축소에 맞춰 넣음) */
+.d-wring {position:absolute;left:50%;bottom:-4px;width:var(--w-size,48px);height:10px;transform:translateX(-50%);border:2px solid #b9a3ff;border-radius:50%;
   animation:d-ring 1.2s ease-out infinite;pointer-events:none;}
-@keyframes d-ring {from{opacity:1;transform:translateX(-50%) scale(.6);}to{opacity:0;transform:translateX(-50%) scale(1.6);}}
+@keyframes d-ring {from{opacity:1;transform:translateX(-50%) scale(.3);}to{opacity:0;transform:translateX(-50%) scale(1.6);}}
 .d-wanderer[hidden] {display:none;}
 .d-wanderer.met .d-wcall,.d-wanderer.met .d-wring {display:none;}
 .d-wbody {display:block;border:0;padding:0;background:none;cursor:pointer;animation:d-bob .52s steps(2) infinite;}
