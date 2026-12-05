@@ -54,15 +54,15 @@ for(const [count,auto] of [[3,true],[1,false]]) {
     await Promise.race([tutorial.start(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('family choice stalled the tutorial')),4000);})]);
   } finally {clearTimeout(timeout);}
   assert.equal(selected,true);
-  assert.ok(lines.findIndex(l=>l.startsWith('이렇게 가족을 따라가면'))<lines.findIndex(l=>l.startsWith('드래그해')),'after arriving it moves on by itself');
+  assert.ok(lines.findIndex(l=>l.startsWith('이렇게 행성 곳곳의'))<lines.findIndex(l=>l.startsWith('드래그하면')),'after arriving it moves on by itself');
   assert.equal(state.trip.length,2,'the selected family extends the journey');
   assert.equal(finished,true);assert.equal(closed,true);
   assert.equal(tutorial.isRunning(),false);assert.equal(progress().tutorial,true);
   assert.equal(lines.at(-1),'훈련 종료.','training ends with the very last line (2026-12-05)');
-  const rank=lines.indexOf('외계인을 만나면 계급 점수가 오른다.');
-  assert.ok(lines[rank-2].startsWith('드래그해')&&lines[rank-1].startsWith('휠을 굴려'),'controls are practised right before the rank part');
-  assert.ok(lines.includes('먼 가족을 찾아갈수록 승급 점수를 추가로 얻는다. (10km마다 +1점)'));
-  assert.equal(lines.filter(l=>l.startsWith('드래그해')).length,1,'controls are practised once');
+  const rank=lines.indexOf('외계인을 많이 만날수록 본인의 계급이 상승한다.');
+  assert.ok(lines[rank-2].startsWith('드래그하면')&&lines[rank-1].startsWith('휠을 굴리면'),'controls are practised right before the rank part');
+  assert.ok(lines.includes('먼 외계인을 찾아갈수록 승급 점수를 추가로 얻는다.'));
+  assert.equal(lines.filter(l=>l.startsWith('드래그하면')).length,1,'controls are practised once');
   assert.equal(lines.some(l=>/게이지에 마우스|점 남았다|닫았다가|메모를 남기면|찾는 중|추적 경로 확보|현재 계급|가족을 골라라/.test(l)),false,'removed lines stay out');
   // 검색창 안내 때는 검색창을, 행성계로 돌아가기 안내 때는 그 버튼을 밝힌다
   const lit=index=>spots.filter(([at])=>at<=index).at(-1)?.[1];
