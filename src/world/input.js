@@ -34,7 +34,7 @@ export function bindInput(navigation) {
   cv.addEventListener('pointercancel', () => { drag = null; });
   cv.addEventListener('wheel', e => {
     // Scrolling the route panel must not also zoom the globe.
-    if (e.target.closest?.('#side, #resultActions')) return;
+    if (e.target.closest?.('#side, #resultActions, #familyPanel, #viewer')) return;
     e.preventDefault();
     zoomCamera(e.deltaY);
   }, { passive: false });

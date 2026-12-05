@@ -145,9 +145,10 @@ function render(now, drawLabels) {
   if (groundOf !== currentPlanet()) { groundOf = currentPlanet(); PAL[0] = groundOf.ground.map(rgb); }
   const resultsOpen=document.body.classList.contains('results-open');
   if(!resultsOpen&&innerWidth<=600) {
-    const actions=document.getElementById('resultActions');
-    const top=document.getElementById('top').offsetHeight;
-    const bottom=actions.hidden?innerHeight:Math.max(top,actions.getBoundingClientRect().top);
+    // 좁은 화면: 정보창은 위, 가족 고르기는 아래에 붙는다. 그 사이 빈 곳 가운데에 행성을 둔다
+    const actions=document.getElementById('resultActions'),family=document.getElementById('familyPanel');
+    const top=Math.max(document.getElementById('top').offsetHeight,actions.hidden?0:actions.getBoundingClientRect().bottom);
+    const bottom=!family||family.hidden?innerHeight:Math.max(top,family.getBoundingClientRect().top);
     targetCY=(top+bottom)/PX/2;
   }
   CX += (targetCX-CX)*.24;CY += (targetCY-CY)*.24;
