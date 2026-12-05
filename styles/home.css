@@ -107,3 +107,17 @@
 .home-add:not([aria-disabled]):hover .home-plus,.home-add:not([aria-disabled]):focus-visible .home-plus {background:#6fdcff22;}
 @keyframes home-plus {50%{box-shadow:0 0 0 4px #6fdcff33;}}
 @media(max-width:600px){.home-plus {width:96px;height:96px;font-size:36px;}}
+
+/* 행성계 튜토리얼(home-tour.js): 공전하는 행성을 매 프레임 따라가므로 밝힌 구멍의 움직임 효과를 끈다 (켜 두면 계속 처음부터 다시 시작해 제자리에 멈춘다) */
+#home .d-hole {transition:none;}
+
+/* 행성계 튜토리얼 말풍선 (넓은 화면, 사용자 결정 12/05): 밝힌 대상 옆에 꼬리 달린 작은 무전 말풍선. 좁은 화면은 아래 무전 창 그대로 */
+#home .d-radio.d-bubble {transform:none;width:min(360px,calc(100vw - 24px));min-height:0;padding:12px 16px 30px 46px;
+  box-shadow:4px 4px 0 #0b0b10, inset 0 0 0 2px #22222b, 0 0 18px #6fdcff33;}
+#home .d-radio.d-bubble::before {display:none;}
+#home .d-radio.d-bubble .d-icon {left:14px;top:13px;width:18px;height:34px;}
+#home .d-radio.d-bubble .d-skip {left:46px;}
+#home .d-radio.d-bubble.below::after,#home .d-radio.d-bubble.above::after {content:'';position:absolute;left:calc(var(--tail,50%) - 7px);
+  width:12px;height:12px;background:var(--bg);border:2px solid var(--ui);transform:rotate(45deg);}
+#home .d-radio.d-bubble.below::after {top:-8px;border-right:0;border-bottom:0;}
+#home .d-radio.d-bubble.above::after {bottom:-8px;border-left:0;border-top:0;}

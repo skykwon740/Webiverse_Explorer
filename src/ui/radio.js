@@ -35,7 +35,8 @@ function radioIcon() {
   return `<svg class="d-icon" viewBox="0 0 ${w} ${h}" aria-hidden="true" shape-rendering="crispEdges">${Object.entries(groups).map(([c,r])=>`<g class="d-icon-${c}">${r}</g>`).join('')}</svg>`;
 }
 
-export function createRadio() {
+// parent: 무전 창을 붙일 곳. 행성계(홈)에서는 홈 화면 안에 붙여야 보인다 (.at-home은 홈 밖을 모두 숨긴다)
+export function createRadio({parent=document.body}={}) {
   // spotlight: one hole with a huge shadow + 4 blockers so only the hole is clickable
   const shade=el('div','d-shade');shade.hidden=true;
   const hole=el('div','d-hole');shade.append(hole);
@@ -44,19 +45,19 @@ export function createRadio() {
   const box=el('section','d-radio');box.hidden=true;
   box.setAttribute('role','dialog');box.setAttribute('aria-label','본부 무전');
   box.innerHTML=`${radioIcon()}<span class="d-label">[본부]</span><span class="d-step"></span>
-    <p class="d-text" aria-live="polite"></p><button type="button" class="d-more" hidden>다음 ▶</button>
-    <button type="button" class="d-skip x-close" aria-label="튜토리얼 닫기">×</button>`;
-  document.body.append(shade,box);
+    <p class="d-text" aria-live="polite"></p><span class="d-more" aria-hidden="true" hidden>▶</span>
+    <button type="button" class="d-skip">튜토리얼 건너뛰기</button>`;
+  parent.append(shade,box);
   const textEl=box.querySelector('.d-text'),stepEl=box.querySelector('.d-step');
   const moreEl=box.querySelector('.d-more'),skipEl=box.querySelector('.d-skip');
 
-  let target=null,typing=null,waitClick=null,closeTimer=0,session=0;   // session: open()마다 바뀐다. 앞 알림은 남은 문장을 멈춘다
+  let target=null,typing=null,waitClick=null,readTimer=0,closeTimer=0,session=0;   // session: open()마다 바뀐다. 앞 알림은 남은 문장을 멈춘다
 
   box.addEventListener('click',event=>{
     if(event.target===skipEl)return;
     if(box.classList.contains('d-notice'))return;
     if(typing){typing();return;}          // 타이핑 중 클릭 → 전부 표시
-    if(waitClick){const done=waitClick;waitClick=null;moreEl.hidden=true;done();}
+    if(waitClick)release();                // 읽는 시간 중 클릭 → 바로 다음 (▶ 표시)
   });
 
   function open({step='',skip=null}={}) {
@@ -65,27 +66,31 @@ export function createRadio() {
   }
   function close() {
     clearTimeout(closeTimer);box.hidden=true;spot(false);
-    typing?.();waitClick=null;textEl.textContent='';
+    typing?.();clearTimeout(readTimer);waitClick=null;moreEl.hidden=true;textEl.textContent='';
   }
+  function release() { clearTimeout(readTimer);moreEl.hidden=true;const done=waitClick;waitClick=null;done?.(); }
+  // 다 읽을 시간만큼 기다렸다가 넘어간다 (피드백 12/05-22: 다음 버튼 클릭 없앰). 글자 수에 따라 약 2~4초
+  // 기다리는 동안 ▶가 깜빡인다: 창을 누르면 바로 넘어간다
+  function waitRead(text,resolve) { waitClick=resolve;moreEl.hidden=false;readTimer=setTimeout(release,readTime(text)); }
   const setStep=step=>{stepEl.textContent=step;};
 
-  // types one line. click:true → resolves after the reader clicks again.
+  // types one line. click:true → 다 친 뒤 읽을 시간이 지나면 끝난다(클릭하면 더 빨리). click:false → 다 치면 바로 끝난다
   function line(text,{click=true,speed=48}={}) {
-    clearTimeout(closeTimer);typing?.();waitClick=null;moreEl.hidden=true;
+    clearTimeout(closeTimer);typing?.();clearTimeout(readTimer);waitClick=null;moreEl.hidden=true;
     return new Promise(resolve=>{
       let i=0,timer=0;
       const finish=()=>{
         clearInterval(timer);typing=null;textEl.textContent=text;
-        if(click){moreEl.hidden=false;waitClick=resolve;}else resolve();
+        if(click)waitRead(text,resolve);else resolve();
       };
       typing=finish;textEl.textContent='';
       timer=setInterval(()=>{i++;textEl.textContent=text.slice(0,i);if(i>=text.length)finish();},speed);
     });
   }
-  // 지금 떠 있는 문장을 그대로 두고 ▼를 띄워 클릭을 기다린다 (타이핑 중이면 먼저 다 보여준다)
+  // 지금 떠 있는 문장을 그대로 두고 읽을 시간만큼 기다린다 (타이핑 중이면 먼저 다 보여준다)
   function hold() {
     typing?.();
-    return new Promise(resolve=>{moreEl.hidden=false;waitClick=resolve;});
+    return new Promise(resolve=>waitRead(textEl.textContent,resolve));
   }
   // short message that closes by itself (승진)
   // 알림이 떠 있는 동안 새 알림이 오면 새 알림이 이어받는다 (앞 알림의 남은 문장·닫기 타이머는 멈춤)
@@ -130,6 +135,9 @@ export function createRadio() {
   }
   return {open,close,line,hold,notice,spot,tick,setStep,isBusy,isOpen};
 }
+
+// 한 줄을 다 읽는 데 주는 시간(ms): 짧은 줄 2초, 긴 줄 최대 4초
+export function readTime(text) { return Math.round(Math.min(4000,Math.max(2000,1000+String(text).length*40))); }
 
 // 글꼴(Galmuri)이 다 받아진 뒤에 무전 창을 띄운다. 받기 전에 띄우면 글자 폭이 바뀌면서 창 높이·위치가 흔들린다 (피드백 11/30-1)
 export function fontsReady(timeout=2500) {
