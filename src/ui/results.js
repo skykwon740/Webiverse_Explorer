@@ -16,16 +16,16 @@ const nodeHere=()=>state.nodes.find(m=>nodeCell(m)===state.here);
 // 새 여정이 시작되면 정보창을 닫는다. 서 있던 외계인 앞에서 저절로 다시 열리지는 않는다
 export function hideResults(){story?.close();resultEl.hidden=true;const n=nodeHere();autoKey=n?keyOf(n):null;}
 // 외계인 칸에 도착하면 정보창이 저절로 열린다. 닫은 뒤에는 서 있는 외계인을 클릭하면 다시 열린다
-export function createResults({onChoose,onFirstContact}) {
+export function createResults({onChoose,onFirstContact,planFamily,onPreview}) {
   const viewer=createViewer({onChange(kind){
     wikiButton.setAttribute('aria-expanded',String(kind==='wiki'));
     imageButton.setAttribute('aria-expanded',String(kind==='images'));
     requestRedraw();
   }});
   story=createStory({
-    onChoose,onFirstContact(n){showChain();onFirstContact?.(n);},
+    onChoose,planFamily,onPreview,onFirstContact(n){showChain();onFirstContact?.(n);},
     onToggle(open){
-      if(open)awakenCurrentNode();
+      if(open){awakenCurrentNode();viewer.prefetch(story.node);}
       else{viewer.close();flushMemo();}
       resultEl.hidden=!open;resultEl.classList.toggle('open',open);
       setStoryOpen(open);requestRedraw();

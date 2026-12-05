@@ -24,8 +24,9 @@ assert.equal(matchTitle('  ',['미국']),undefined);
 
 // 2. 메모: '메모 · 자동 저장'은 메모 칸 안 보기 글자로 보인다(사용자 요청 11/30). label은 숨겨진 채 이름으로 남는다. 하트 저장 실패는 기존 하트 문구
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert.match(html,/<label for="memoText"[^>]*>메모 · 자동 저장<\/label>/);   // 화면엔 안 보여도 화면 읽기 프로그램용 이름은 남는다
-assert.match(html,/<textarea id="memoText"[^>]*placeholder="메모 · 자동 저장"/);
+assert.match(html,/<label for="memoText"[^>]*>메모<\/label>/);   // 화면엔 안 보여도 화면 읽기 프로그램용 이름은 남는다
+assert.match(html,/<textarea id="memoText"[^>]*placeholder="메모를 쓰고 \[저장\]을 눌러라"/);
+assert.match(html,/<button id="memoSave" type="button" disabled>저장<\/button>/);   // 피드백 11/30-4: 저장 버튼
 assert.equal(html.includes('다른 장소로 이동하기 전에 저장해 주세요'),false);
 const memo=fs.readFileSync(new URL('../src/ui/memo.js',import.meta.url),'utf8');
 assert.match(memo,/else status\.textContent=HEART_FAILED;/);

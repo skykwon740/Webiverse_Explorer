@@ -21,10 +21,12 @@ export const HOOKS={
 };
 
 const SKIP=Symbol('skip');
+// 저절로 넘어가는 짧은 알림 뒤에 기다리는 시간(ms)
+export const READ_PAUSE=1400;
 const $=s=>document.querySelector(s);
 const visible=s=>{const e=$(s);return Boolean(e&&!e.hidden);};
 
-export function createTutorial({radio,onFinish}) {
+export function createTutorial({radio,onFinish,pause=READ_PAUSE}) {
   let running=false,skipped=null;
   const guard=promise=>Promise.race([promise,skipped.promise]);
   const sleep=ms=>guard(new Promise(r=>setTimeout(r,ms)));
@@ -61,7 +63,7 @@ export function createTutorial({radio,onFinish}) {
   // waits for a 출발 that lands next to a first alien
   async function firstAlien() {
     radio.setStep('1/4');radio.spot(HOOKS.input);
-    radio.line('관심사를 입력하라. 그 단어의 외계인이 나타난다.',{click:false});
+    radio.line('관심사를 입력하면 그 단어의 이름을 가진 새 행성이 만들어진다.',{click:false});
     $('#q')?.focus();
     for(;;) {
       let message='';
@@ -97,8 +99,9 @@ export function createTutorial({radio,onFinish}) {
       radio.setStep('2/4');showBoth(first);
       radio.spot(around(()=>[screen(first),walkerPoint()]));
       await guard(radio.line('목표 외계인 발견.',{click:false}));
+      await sleep(pause);   // 짧은 상황 알림도 읽을 틈을 준다 (피드백 11/30-6: 다음 멘트로 너무 빨리 넘어감)
       await approach(first,'외계인을 클릭해 다가가라.');
-      await sleep(500);
+      await sleep(pause);
 
       // 3/4 접촉: 도착하면 정보창이 저절로 열린다 (이미 열려 있으면 바로 진행). 닫은 뒤에는 외계인을 클릭하면 다시 열린다
       radio.setStep('3/4');
@@ -111,6 +114,7 @@ export function createTutorial({radio,onFinish}) {
       radio.setStep('4/4');radio.spot(null);
       await guard(radio.line('정보창 속 위키백과 문서에는 다른 단어들이 링크로 걸려 있다. 그 단어들이 이 외계인의 가족이다.'));
       radio.line('가족의 위치를 찾는 중…',{click:false});
+      await sleep(pause);
       await until(()=>$(HOOKS.family)?.children.length||!/찾는 중/.test($(HOOKS.familyGuide)?.textContent??'찾는 중'));
       if(!$(HOOKS.family)?.children.length) {
         await guard(radio.line('새로 만날 가족을 찾지 못했다. 다른 관심사로 출발하라.'));
@@ -129,6 +133,7 @@ export function createTutorial({radio,onFinish}) {
       const second=state.nodes[state.trip.at(-1)];
       // 새 외계인이 놓였다. 자동 이동이 켜져 있으면 캐릭터가 걸어가고(카메라는 따라간다), 꺼져 있으면 클릭해서 찾아간다
       await guard(radio.line('추적 경로 확보.',{click:false}));
+      await sleep(pause);
       const auto=Boolean($(HOOKS.autoMove)?.checked);
       // 걷는 동안 카메라가 캐릭터를 따라가 새 외계인이 화면 밖으로 나가기 쉽다. 그래서
       //  자동 이동: 누를 것이 없으니 밝힌 상자 없이 화면 전체를 그대로 보여 준다
@@ -155,6 +160,8 @@ export function createTutorial({radio,onFinish}) {
     await guard(radio.line('훈련 종료. 계급: 견습 우주인.'));
     await guard(radio.line('외계인을 많이 만날수록 계급이 오른다. 다양한 외계인과 접촉하도록.'));
     await guard(radio.line('계급은 만난 외계인 수로 정해진다. 같은 외계인은 한 번만 센다. 현재 계급은 화면 위쪽 게이지에서 확인하라.'));
+    await guard(radio.line('새 단어를 직접 입력하면 새 행성이 만들어진다. 추천 단어를 고르면 지금 행성의 루트가 이어진다.'));
+    await guard(radio.line('탐험을 마치면 ‘행성계로 돌아가기’를 눌러 내 행성계와 전체 기록을 확인하라.'));
   }
 
   function skip() { skipped?.resolve(SKIP); }

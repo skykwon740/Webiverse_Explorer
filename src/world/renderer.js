@@ -1,8 +1,9 @@
+import {lookCanvas} from './alien-looks.js';
 import { N, DEG, RAD, vec, cellOf, nearCell, cellVec, nodeCell } from '../core/grid.js';
 import { state, PLAN, ROAD, BLDG, ENTERED, routeColor, requestRedraw } from '../core/state.js';
 import {camera as view,resizeCamera,setPresentationMode} from './camera.js';
 import {currentPlanet} from '../core/planets.js';
-import {progress} from '../core/progress.js';
+import {currentRankScore} from '../core/progress.js';
 import {rankOf} from '../core/ranks.js';
 import {createTrail,advanceTrail,followerSpots,followerCount,helmetColor,tintVisor,shrinkHalf} from './followers.js';
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -10,6 +11,32 @@ const fx = document.getElementById('fx'), fctx = fx.getContext('2d');
 const PX = 3;
 let W, H, img, buf, above;
 let CX = 0, CY = 0, targetCX = 0, targetCY = 0, placed = false; // globe centre eases between exploration and results layouts
+let familyPreview = null;
+export function setFamilyPreview(plan) {
+  if(familyPreview===plan)return;
+  familyPreview=plan;requestRedraw();
+}
+function drawFamilyPreview() {
+  if(!familyPreview||familyPreview.from!==state.here)return;
+  const points=[familyPreview.from,...familyPreview.path].map(c=>project(cellVec(c)));
+  fctx.save();
+  fctx.beginPath();
+  points.forEach((point,i)=>{
+    if(!point)return;
+    if(points[i-1])fctx.lineTo(point.x,point.y);
+    else fctx.moveTo(point.x,point.y);
+  });
+  fctx.strokeStyle='#141b22';fctx.lineWidth=2;fctx.stroke();
+  fctx.strokeStyle='#b3efff';fctx.lineWidth=.85;fctx.stroke();
+  fctx.fillStyle='#b3efff';
+  const size=Math.max(.9,Math.min(2,cellPx()*.14));
+  points.slice(1).forEach(point=>{
+    if(point)fctx.fillRect(point.x-size/2,point.y-size/2,size,size);
+  });
+  const end=points.at(-1);
+  if(end){fctx.beginPath();fctx.arc(end.x,end.y,size*2.3,0,Math.PI*2);fctx.stroke();}
+  fctx.restore();
+}
 const cellPx = () => view.R * Math.PI / 2 / N;
 function resize() {
   if (!innerWidth || !innerHeight) return;      // hidden window: wait for the resize event that gives it a size
@@ -34,8 +61,9 @@ function loadSprite(path,w,h,onLoad=()=>{}) {
   const image=document.createElement('img');image.onload=()=>{const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(image,0,0,w,h);onLoad();requestRedraw();};
   image.src=new URL(path,import.meta.url);return canvas;
 }
-const ALIEN_IDLE=loadSprite('../../assets/alien-idle.png',16,20,()=>{followerSprite=null;});
-const ALIEN_AWAKE_SOURCE=loadSprite('../../assets/alien-awake.png',16,20,()=>awakeCache.clear());
+// 외계인 생김새는 지금 행성을 따른다 (행성은 그림을 받기 전에 정해진다)
+const ALIEN_IDLE=loadSprite('../../assets/alien-idle.png',16,20,()=>{lookCanvas(ALIEN_IDLE,currentPlanet()?.alien);followerSprite=null;});
+const ALIEN_AWAKE_SOURCE=loadSprite('../../assets/alien-awake.png',16,20,()=>{lookCanvas(ALIEN_AWAKE_SOURCE,currentPlanet()?.alien);awakeCache.clear();});
 // 우주인: 0 = 서 있음, 1·2 = 걷는 중 발을 번갈아 내딛는 두 장
 const ASTRONAUT=['astronaut','astronaut-walk1','astronaut-walk2'].map(name=>loadSprite(`../../assets/${name}.png`,14,16,()=>helmetCache.clear()));
 const WALK_FRAME_MS=140;
@@ -111,13 +139,19 @@ function makeSprite(rows, colors, ring) {
 let groundOf = null;
 function render(now, drawLabels) {
   if (groundOf !== currentPlanet()) { groundOf = currentPlanet(); PAL[0] = groundOf.ground.map(rgb); }
+  const resultsOpen=document.body.classList.contains('results-open');
+  if(!resultsOpen&&innerWidth<=600) {
+    const actions=document.getElementById('resultActions');
+    const top=document.getElementById('top').offsetHeight;
+    const bottom=actions.hidden?innerHeight:Math.max(top,actions.getBoundingClientRect().top);
+    targetCY=(top+bottom)/PX/2;
+  }
   CX += (targetCX-CX)*.24;CY += (targetCY-CY)*.24;
   if(Math.abs(targetCX-CX)>.25||Math.abs(targetCY-CY)>.25)requestRedraw();
   const cx = CX, cy = CY, R = view.R;
   const cl = Math.cos(view.lat*RAD), sl = Math.sin(view.lat*RAD), co = Math.cos(view.lon*RAD), so = Math.sin(view.lon*RAD);
   const px = cellPx();
   const grid = px >= 5;
-  const resultsOpen=document.body.classList.contains('results-open');
   const unexploredNodeCells=resultsOpen?new Set(state.nodes.filter(node=>!node.awakened).map(nodeCell)):null;
   const y0 = Math.max(0, Math.floor(cy - R)), y1e = Math.min(H, Math.ceil(cy + R));
   buf.fill(resultsOpen ? 0 : BG); above.fill(-1);   // 결과 화면: 지구본 바깥은 투명 → 뒤의 별밭(.result-stars)이 보인다
@@ -156,6 +190,7 @@ function render(now, drawLabels) {
   fctx.clearRect(0, 0, W, H);
   if (document.body.classList.contains('results-open')) drawResultsAliens(now);
   else {
+    drawFamilyPreview();
     drawAliens(now);
     if (state.walker) drawSprite(now);
   }
@@ -220,7 +255,7 @@ function drawAlienSnapshot(target,x,y,node,width=32,height=40) {
   target.save();target.imageSmoothingEnabled=false;target.drawImage(sprite,x-width/2,y,width,height);target.restore();
 }
 function drawSprite(now) {
-  const rank=rankOf(progress().met).index,s=cellPx()>=28?2:1,feet=cellPx()*0.25;
+  const rank=rankOf(currentRankScore()).index,s=cellPx()>=28?2:1,feet=cellPx()*0.25;
   advanceTrail(trail,state.walker,state.facing);
   const p=project(state.walker),followers=[];
   followerSpots(trail,state.walker,followerCount(rank)).forEach(v=>{const q=project(v);if(q)followers.push(q);});

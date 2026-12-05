@@ -1,5 +1,5 @@
 import {wikiURL,wikiEmbedURL,imageSearchURL} from '../content/result-links.js';
-import {imageList} from '../content/images.js';
+import {allImages} from '../content/images.js';
 
 // 정보창 옆(화면 오른쪽)에 뜨는 보기 창. 위키백과 원문 또는 이미지 격자 중 하나만 보여 주고, 바꾸면 교체한다.
 const $=id=>document.getElementById(id);
@@ -8,13 +8,25 @@ export function createViewer({onChange=()=>{}}={}) {
   const note=$('viewerNote'),external=$('viewerExternal');
   const cache=new Map();   // 문서별 이미지 목록. 실패하면 지워서 다음에 다시 받는다
   let kind=null,node=null,token=0,opener=null;
+  // 정보창이 열리면 원문을 숨긴 채 미리 불러 둔다. 버튼을 누르면 보여 주기만 하므로 기다리지 않는다 (피드백 11/30-3)
+  let preloaded=null;
+  const keyOf=n=>n.lang+':'+n.t;
+  function loadImages(n) {
+    const key=keyOf(n);
+    if(!cache.has(key)){const p=allImages(n.lang,n.t);cache.set(key,p);p.catch(()=>cache.delete(key));}
+    return cache.get(key);
+  }
+  function prefetch(n) {
+    if(!n)return;
+    if(preloaded!==keyOf(n)){preloaded=keyOf(n);frame.src=wikiEmbedURL(n);}
+    loadImages(n).catch(()=>{});
+  }
   function say(text){note.textContent=text;note.hidden=!text;}
   async function showImages(n) {
-    const mine=token,key=n.lang+':'+n.t;
+    const mine=token;
     say('이미지를 불러오는 중…');
-    if(!cache.has(key)){const p=imageList(n.lang,n.t);cache.set(key,p);p.catch(()=>cache.delete(key));}
     try {
-      const list=await cache.get(key);
+      const list=await loadImages(n);
       if(mine!==token)return;
       grid.replaceChildren(...list.map(image=>{
         const item=document.createElement('li'),img=document.createElement('img');
@@ -28,10 +40,12 @@ export function createViewer({onChange=()=>{}}={}) {
   }
   function open(next,n,from) {
     token++;kind=next;node=n;opener=from??null;
-    frame.removeAttribute('src');grid.replaceChildren();grid.hidden=true;say('');
+    frame.hidden=true;grid.replaceChildren();grid.hidden=true;say('');
     box.hidden=false;
     if(next==='wiki') {
-      titleEl.textContent='위키백과 원문';frame.src=wikiEmbedURL(n);frame.hidden=false;
+      titleEl.textContent='위키백과 원문';
+      if(preloaded!==keyOf(n)){preloaded=keyOf(n);frame.src=wikiEmbedURL(n);}   // 미리 불러 둔 문서면 그대로 보여 준다
+      frame.hidden=false;
       external.textContent='새 탭으로 열기';external.href=wikiURL(n);
     } else {
       titleEl.textContent='이미지';frame.hidden=true;
@@ -44,7 +58,7 @@ export function createViewer({onChange=()=>{}}={}) {
   function close(returnFocus=false) {
     if(!kind)return;
     const from=opener;
-    token++;kind=node=opener=null;box.hidden=true;frame.removeAttribute('src');frame.hidden=true;grid.replaceChildren();grid.hidden=true;say('');
+    token++;kind=node=opener=null;box.hidden=true;frame.hidden=true;grid.replaceChildren();grid.hidden=true;say('');   // 미리 불러 둔 원문은 남겨 둔다
     onChange(null);
     if(returnFocus)from?.focus();
   }
@@ -53,5 +67,5 @@ export function createViewer({onChange=()=>{}}={}) {
     if(kind===next&&node.t===n.t&&node.lang===n.lang)close(true);else open(next,n,from);
   }
   closeEl.addEventListener('click',()=>close(true));
-  return {toggle,close,get kind(){return kind;}};
+  return {toggle,close,prefetch,get kind(){return kind;}};
 }

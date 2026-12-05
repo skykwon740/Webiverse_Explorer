@@ -1,25 +1,65 @@
 /* 홈화면 = 행성계. 탐험 화면 요소는 모두 숨기고 이 화면만 보인다 */
-.at-home > :not(#home) {display:none !important;}
+.at-home > :not(#home):not(#idle-warning) {display:none !important;}
+#idle-warning {position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#08080dcc;pointer-events:none;}
+#idle-warning[hidden] {display:none!important;}
+.idle-warning-card {width:min(460px,100%);padding:24px;background:var(--bg);border:2px solid #ffd966;text-align:center;box-shadow:0 0 24px #ffd96655;}
+.idle-warning-card strong {display:block;color:#ffd966;font-size:18px;margin-bottom:12px;}
+.idle-warning-card p {color:var(--fg);font-size:14px;line-height:1.7;}
+.idle-count {display:block;margin-top:14px;color:#ffd966;font-size:30px;}
 #home {position:fixed;inset:0;z-index:50;isolation:isolate;overflow:auto;display:grid;align-content:center;justify-items:center;
   gap:28px;padding:32px 16px;background:var(--bg);}
 .home-stars {position:fixed;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated;cursor:default;pointer-events:none;}
 #homeTitle {font:inherit;font-size:18px;letter-spacing:.2em;color:var(--bg);background:var(--ui);padding:2px 10px;}
 .home-hint {margin:0;color:#9aa7ae;font-size:12px;line-height:1.5;text-align:center;}
-.home-system {display:flex;align-items:flex-start;gap:28px;}
-/* 왼쪽 별(해): 픽셀 원 + 빛 */
-.home-sun {flex:none;width:36px;height:36px;margin-top:62px;background:#ffe066;
+.home-summary {display:flex;flex-wrap:wrap;justify-content:center;gap:24px 48px;text-align:center;}
+.home-summary > div {display:grid;gap:5px;min-width:120px;}
+.home-summary b {font-size:22px;color:var(--ui);font-weight:normal;}
+.home-summary span {color:var(--fg);font-size:13px;}
+.home-summary small {display:block;margin-top:4px;color:#9aa7ae;font:11px 'Galmuri11',monospace;}
+.home-actions {display:flex;justify-content:center;}
+.home-actions button {min-width:200px;background:var(--ui);color:var(--bg);}
+.home-reset {position:fixed;right:20px;bottom:20px;border-color:#d76c6c;color:#ff9b9b;z-index:4;}
+.home-share-modal {position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:#08080dcc;}
+.home-share-modal[hidden] {display:none;}
+.home-share-card {position:relative;width:min(380px,100%);padding:24px;background:var(--bg);border:2px solid var(--ui);display:grid;justify-items:center;gap:12px;}
+.home-share-card h2 {font:inherit;color:var(--bg);background:var(--ui);padding:3px 10px;margin-bottom:4px;}
+.home-share-close {position:absolute;right:8px;top:8px;border-color:var(--dim);padding:2px 8px;}
+.home-qr {width:232px;height:232px;display:grid;place-items:center;background:white;}
+.home-qr img,.home-qr canvas {max-width:216px;max-height:216px;}
+.home-qr.error {padding:20px;background:var(--bg);border:2px dashed #d76c6c;color:#ff9b9b;text-align:center;font-size:12px;line-height:1.6;}
+.home-share-card label {justify-self:start;color:#9aa7ae;font-size:12px;}
+.home-link-row {display:flex;width:100%;gap:6px;}
+.home-link-row input {font-size:11px;}
+.home-link-row button {white-space:nowrap;font-size:12px;}
+.home-share-status {min-height:1.2em;color:var(--ui);font-size:12px;}
+/* 공전하는 행성계 (사용자 요청 2026-12-01). .home-space 는 원래 크기로 그리고 화면에 맞게 scale 한다 */
+.home-system {position:relative;flex:none;}
+.home-space {position:absolute;left:0;top:0;transform-origin:0 0;}
+.home-orbit {position:absolute;border:2px dashed var(--dim);border-radius:50%;pointer-events:none;}
+/* 가운데 별(해): 픽셀 원 + 빛. z-index 50 = 궤도 뒤쪽 행성(0~49)과 앞쪽 행성(51~100) 사이 */
+.home-sun {position:absolute;left:50%;top:50%;z-index:50;width:64px;height:64px;margin:-32px 0 0 -32px;background:#ffe066;
   clip-path:polygon(33% 0,67% 0,67% 11%,89% 11%,89% 33%,100% 33%,100% 67%,89% 67%,89% 89%,67% 89%,67% 100%,33% 100%,33% 89%,11% 89%,11% 67%,0 67%,0 33%,11% 33%,11% 11%,33% 11%);
-  filter:drop-shadow(0 0 10px #f08a4b);}
-.home-planets {list-style:none;display:flex;gap:20px;position:relative;}
-/* 궤도: 행성 중심을 지나는 점선 */
-.home-planets::before {content:'';position:absolute;left:-28px;right:0;top:80px;border-top:2px dashed var(--dim);z-index:-1;}
-.home-planet {display:grid;justify-items:center;gap:6px;width:184px;padding:8px 8px 12px;border:2px solid transparent;
+  filter:drop-shadow(0 0 14px #f08a4b);}
+.home-planets {list-style:none;margin:0;padding:0;position:absolute;inset:0;}
+/* 행성 한 칸: 그림 중심(66,46)이 궤도 위 점에 오도록 */
+.home-slot {position:absolute;left:0;top:0;width:132px;margin:-46px 0 0 -66px;transform-origin:66px 46px;will-change:transform;}
+.home-slot:hover,.home-slot:focus-within {z-index:200 !important;}
+.home-slot .home-planet {width:132px;padding:4px 4px 8px;gap:4px;}
+.home-slot .home-planet canvas {width:84px;height:84px;filter:brightness(var(--light,1));}
+.home-slot .home-plus {width:84px;height:84px;font-size:36px;}
+.home-slot .home-meter {width:84px;height:8px;}
+/* 자세한 글(만난 수·잠금 조건)은 멈췄을 때만 */
+.home-slot .home-planet small {display:none;}
+.home-slot .home-planet:hover small,.home-slot .home-planet:focus-visible small {display:block;}
+.home-slot .home-planet:hover,.home-slot .home-planet:focus-visible {background:#16161cf0;}
+.home-planet {display:grid;justify-items:center;gap:6px;width:176px;padding:8px 8px 12px;border:2px solid transparent;
   background:transparent;color:var(--fg);text-align:center;}
 /* world.css의 canvas(지구본 전체 화면) 규칙을 끊는다 */
-.home-planet canvas {position:static;inset:auto;width:144px;height:144px;image-rendering:pixelated;cursor:inherit;}
+.home-planet canvas {position:static;inset:auto;width:136px;height:136px;image-rendering:pixelated;cursor:inherit;}
 .home-planet:hover,.home-planet:focus-visible {background:#1d1d26cc;border-color:var(--ui);}
 .home-planet b {font-weight:normal;color:var(--fg);}
-.home-rank {color:var(--ui);}
+.home-rank {display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ui);}
+.home-grade {font-size:12px;color:var(--fg);font-weight:bold;}
 .home-meter {display:flex;width:132px;height:10px;border:2px solid var(--ui);}
 .home-meter > span {display:block;flex-basis:0;min-width:0;border-left:2px solid var(--ui);}
 .home-meter > span:first-child {border-left:0;}
@@ -29,15 +69,37 @@
 .home-planet[aria-disabled="true"]:hover {background:transparent;border-color:var(--dim);}
 .home-planet[aria-disabled="true"] b {color:#9aa7ae;}
 .home-lock {color:#9aa7ae;border:2px solid var(--dim);padding:0 6px;}
+.home-placeholder {border:2px dashed var(--dim);background:#16161c88;}
+.home-placeholder canvas {border:2px dashed var(--ui);border-radius:50%;opacity:.6;}
+.home-placeholder b {color:var(--ui);}
 
+/* 좁은 화면: 돌지 않고 세로 목록 (JS가 #home.home-flat 을 붙인다) */
+.home-flat {align-content:start !important;}
+.home-flat .home-system,.home-flat .home-space,.home-flat .home-planets,.home-flat .home-slot {position:static;transform:none !important;margin:0;width:auto;height:auto;}
+.home-flat .home-system {display:flex;flex-direction:column;align-items:center;gap:12px;}
+.home-flat .home-space {display:flex;flex-direction:column;align-items:center;gap:12px;}
+.home-flat .home-orbit {display:none;}
+.home-flat .home-sun {display:block;position:static;flex:none;margin:0 auto 12px;width:36px;height:36px;}
+.home-flat .home-planets {display:flex;flex-direction:column;align-items:center;gap:10px;}
+.home-flat .home-slot .home-planet small {display:block;}
+.home-flat .home-slot .home-planet {width:min(320px,calc(100vw - 32px));padding:8px 8px 12px;gap:6px;}
+.home-flat .home-slot .home-placeholder {display:grid;grid-template-columns:1fr;justify-items:center;text-align:center;}
+.home-flat .home-slot .home-placeholder canvas {grid-row:auto;width:96px;height:96px;}
+.home-flat .home-slot .home-planet canvas,.home-flat .home-slot .home-plus {width:96px;height:96px;filter:none;}
+.home-flat .home-slot .home-meter {width:100%;height:10px;}
 @media(max-width:700px){
-  #home {align-content:start;}
-  .home-system {flex-direction:column;align-items:center;gap:12px;}
-  .home-sun {margin-top:0;}
-  .home-planets {flex-direction:column;gap:10px;}
-  .home-planets::before {left:50%;right:auto;top:-12px;bottom:0;border-top:0;border-left:2px dashed var(--dim);}
   .home-planet {grid-template-columns:96px 1fr;grid-template-rows:auto auto auto;justify-items:start;align-items:center;column-gap:12px;
     width:min(320px,calc(100vw - 32px));background:#16161ce6;text-align:left;}
   .home-planet canvas {grid-row:1 / span 4;width:96px;height:96px;}
   .home-meter {width:100%;}
 }
+
+/* [+ 새 행성] 칸 (사용자 결정 2026-12-01) */
+.home-add {border-style:dashed;border-color:var(--dim);}
+.home-plus {display:grid;place-items:center;width:136px;height:136px;border:2px dashed var(--dim);border-radius:50%;
+  font:48px/1 'Galmuri11',monospace;color:var(--dim);}
+.home-add:not([aria-disabled]) {border-color:var(--ui);}
+.home-add:not([aria-disabled]) .home-plus {border-color:var(--ui);color:var(--ui);animation:home-plus 1.2s steps(2) infinite;}
+.home-add:not([aria-disabled]):hover .home-plus {background:#6fdcff22;}
+@keyframes home-plus {50%{box-shadow:0 0 0 4px #6fdcff33;}}
+@media(max-width:600px){.home-plus {width:96px;height:96px;font-size:36px;}}

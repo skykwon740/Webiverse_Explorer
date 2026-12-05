@@ -3,8 +3,9 @@
 import {state} from '../core/state.js';
 import {vec,ll} from '../core/grid.js';
 import {randomWord} from '../content/random-word.js';
-import {project,PX} from '../world/renderer.js';
+import {project,PX,cellPx} from '../world/renderer.js';
 import {camera} from '../world/camera.js';
+import {currentPlanet} from '../core/planets.js';
 
 // 12×12, two walking frames. g=body, d=outline, w=eye, k=pupil, b=bundle, s=stick
 const BODY=['....d.......','....d.......','...ddd......','..dgggd.....','.dgwwkgd..s.','.dgwwwgd.s..',
@@ -17,19 +18,15 @@ function paint(canvas,frame) {
     if(ch!=='.'){g.fillStyle=COLOR[ch];g.fillRect(x*s,y*s,s,s);}
   }));
 }
-const LINES=[
-  w=>`나는 '${w}' 집안의 떠돌이야. 우리 가족 만나러 갈래?`,
-  w=>`쉿… 사실 난 '${w}' 가문에서 가출했어. 우리 가족이 궁금하면 같이 갈래?`,
-  w=>`'${w}' 마을에 가는 길이야. 같이 갈래?`,
-];
-
 export function createWanderer({canAppear,onMeet,onFollow,demo=false}) {
   const root=document.createElement('div');root.className='d-wanderer';root.hidden=true;
-  root.innerHTML=`<button type="button" class="d-wbody" aria-label="떠돌이 외계인과 접촉"><canvas width="48" height="48"></canvas></button>
-    <div class="d-bubble" hidden><p></p><div><button type="button" class="d-follow">같이 가기</button>
-    <button type="button" class="d-bye">다음에</button></div></div>`;
+  // Clicking the wanderer immediately starts a new planet from its word.
+  root.innerHTML=`<span class="d-wcall" aria-hidden="true">눌러 새 행성 만들기</span><span class="d-wring" aria-hidden="true"></span>
+    <button type="button" class="d-wbody" aria-label="떠돌이 외계인으로 새 행성 만들기"><canvas width="48" height="48"></canvas></button>`;
   document.body.append(root);
-  const canvas=root.querySelector('canvas'),bubble=root.querySelector('.d-bubble');
+  const canvas=root.querySelector('canvas');
+  // 떠돌이도 그 행성 외계인 색을 따른다
+  const hue=currentPlanet()?.alien?.hue||0;if(hue)canvas.style.setProperty('--w-hue',hue+'deg');
   const range=demo?[8e3,15e3]:[45e3,100e3],stay=demo?20e3:16e3;
 
   let at=null,drift=null,word=null,lang='ko',timer=0,leaveTimer=0,frame=0;
@@ -46,26 +43,25 @@ export function createWanderer({canAppear,onMeet,onFollow,demo=false}) {
     const a=Math.random()*Math.PI*2,d=state.walker?5:8;
     at={lat:lat+Math.sin(a)*d,lon:lon+Math.cos(a)*d};
     drift={lat:(Math.random()-.5)*.02,lon:(Math.random()-.5)*.03};
-    bubble.hidden=true;root.hidden=false;
+    root.hidden=false;
     clearTimeout(leaveTimer);leaveTimer=setTimeout(leave,stay);
   }
-  function leave(){root.hidden=true;at=null;bubble.hidden=true;schedule();}
+  function leave(){root.hidden=true;root.classList.remove('met');at=null;schedule();}
 
   root.querySelector('.d-wbody').addEventListener('click',()=>{
-    clearTimeout(leaveTimer);
-    bubble.querySelector('p').textContent=LINES[Math.floor(Math.random()*LINES.length)](word);
-    bubble.hidden=false;onMeet(word,lang);
+    const found=word,language=lang;
+    clearTimeout(leaveTimer);onMeet(found,language);leave();onFollow(found,language);
   });
-  root.querySelector('.d-follow').addEventListener('click',()=>{const w=word,l=lang;leave();onFollow(w,l);});
-  root.querySelector('.d-bye').addEventListener('click',leave);
-
   function tick(time) {
     if(!at)return;
-    if(bubble.hidden)at={lat:Math.max(-80,Math.min(80,at.lat+drift.lat)),lon:at.lon+drift.lon};
+    at={lat:Math.max(-80,Math.min(80,at.lat+drift.lat)),lon:at.lon+drift.lon};
     const p=project(vec(at.lat,at.lon));
     root.style.visibility=p?'visible':'hidden';
     if(p){root.style.left=p.x*PX+'px';root.style.top=p.y*PX+'px';}
-    const f=bubble.hidden?Math.floor(time/260)%2:0;
+    // 행성을 확대·축소하면 다른 외계인처럼 크기가 따라 바뀐다 (피드백 11/30-5: 항상 같은 크기라 이질적)
+    const size=Math.round(Math.max(24,Math.min(112,cellPx()*PX*1.15)));
+    if(canvas.dataset.size!==String(size)){canvas.dataset.size=String(size);canvas.style.width=canvas.style.height=size+'px';}
+    const f=Math.floor(time/260)%2;
     if(f!==frame||!canvas.dataset.drawn){frame=f;paint(canvas,f);canvas.dataset.drawn='1';}
   }
   schedule();

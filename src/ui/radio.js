@@ -44,8 +44,8 @@ export function createRadio() {
   const box=el('section','d-radio');box.hidden=true;
   box.setAttribute('role','dialog');box.setAttribute('aria-label','본부 무전');
   box.innerHTML=`${radioIcon()}<span class="d-label">[본부]</span><span class="d-step"></span>
-    <p class="d-text" aria-live="polite"></p><span class="d-more" aria-hidden="true">▼</span>
-    <button type="button" class="d-skip">건너뛰기</button>`;
+    <p class="d-text" aria-live="polite"></p><button type="button" class="d-more" hidden>다음 ▶</button>
+    <button type="button" class="d-skip">닫기</button>`;
   document.body.append(shade,box);
   const textEl=box.querySelector('.d-text'),stepEl=box.querySelector('.d-step');
   const moreEl=box.querySelector('.d-more'),skipEl=box.querySelector('.d-skip');
@@ -54,6 +54,7 @@ export function createRadio() {
 
   box.addEventListener('click',event=>{
     if(event.target===skipEl)return;
+    if(box.classList.contains('d-notice'))return;
     if(typing){typing();return;}          // 타이핑 중 클릭 → 전부 표시
     if(waitClick){const done=waitClick;waitClick=null;moreEl.hidden=true;done();}
   });
@@ -69,7 +70,7 @@ export function createRadio() {
   const setStep=step=>{stepEl.textContent=step;};
 
   // types one line. click:true → resolves after the reader clicks again.
-  function line(text,{click=true,speed=32}={}) {
+  function line(text,{click=true,speed=48}={}) {
     clearTimeout(closeTimer);typing?.();waitClick=null;moreEl.hidden=true;
     return new Promise(resolve=>{
       let i=0,timer=0;
@@ -128,4 +129,11 @@ export function createRadio() {
       Object.assign(b.style,{left:l+'px',top:t+'px',width:Math.max(0,bw)+'px',height:Math.max(0,bh)+'px'});});
   }
   return {open,close,line,hold,notice,spot,tick,setStep,isBusy,isOpen};
+}
+
+// 글꼴(Galmuri)이 다 받아진 뒤에 무전 창을 띄운다. 받기 전에 띄우면 글자 폭이 바뀌면서 창 높이·위치가 흔들린다 (피드백 11/30-1)
+export function fontsReady(timeout=2500) {
+  const ready=globalThis.document?.fonts?.ready;
+  if(!ready)return Promise.resolve();
+  return Promise.race([ready.then(()=>{},()=>{}),new Promise(r=>setTimeout(r,timeout))]);
 }

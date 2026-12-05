@@ -1,4 +1,13 @@
-// 우주인 계급표(4개). need = 만난 서로 다른 외계인 수 — 숫자는 이 파일에서만 바꾼다.
+// 계급 점수: 외계인 첫 접촉 1점, 가족의 새 탐사 타일 8칸마다 1점.
+const NEW_TILES_PER_POINT = 8;
+export function expeditionPoints(nodes) {
+  const discovered = nodes.reduce((total, node) => {
+    const leg = node?.familyLeg;
+    if(!leg?.done||!Array.isArray(leg.path)||!Number.isInteger(leg.revealed))return total;
+    return total+Math.max(0,Math.min(leg.revealed,leg.path.length));
+  },0);
+  return Math.floor(discovered/NEW_TILES_PER_POINT);
+}
 // line이 빈 문자열이면 화면에 한 줄 설명을 내지 않는다.
 // visor/collar = 결과 화면 헬멧 배지 색.
 export const RANKS=Object.freeze([

@@ -2,6 +2,8 @@
 // 공유 state(webglobe3)는 건드리지 않고 별도 키에 저장한다.
 // 만난 외계인·떠돌이는 행성마다 따로 센다 (사용자 결정 2026-11-25). 튜토리얼 완료는 행성과 상관없이 하나라 1번 행성 기록에 둔다.
 import {storageKey} from './planets.js';
+import {state} from './state.js';
+import {expeditionPoints} from './ranks.js';
 
 const KEY='umm.mission';
 const empty=()=>({met:[],wanderers:[],tutorial:false});
@@ -30,6 +32,7 @@ export function progress() {
   return Object.freeze({met:data.met.length,wanderers:data.wanderers.length,tutorial:data.tutorial,
     recent:Object.freeze(data.met.slice(-8).map(id=>id.slice(id.indexOf(':')+1)).reverse())});
 }
+export const currentRankScore=()=>data.met.length+expeditionPoints(state.nodes);
 // returns true only the first time this alien is met
 export function markMet(t,lang) {
   const id=idOf(t,lang);if(!t||data.met.includes(id))return false;
