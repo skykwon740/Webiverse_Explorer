@@ -87,6 +87,12 @@ export function load(storage) {
     return true;
   } catch { return false; }
 }
+// 밝힌 면적: 전체 칸 중 탐색한 칸(길·건물·들어간 칸 등)의 비율 0~1. 안내 점선(GUIDE·GUIDE_OFF)과 아직 모르는 땅은 빼고 센다
+export function exploredCount(cells=state.cells) {
+  let n=0;for(const c of cells)if(c!==UNKNOWN&&c!==GUIDE&&c!==GUIDE_OFF)n++;
+  return n;
+}
+export const exploredShare=(cells=state.cells)=>cells.length?exploredCount(cells)/cells.length:0;
 export function requestRedraw() { if(!state.dirty)commit({dirty:true}); }
 export function consumeRedraw() {
   if(!state.dirty)return false;commit({dirty:false});return true;

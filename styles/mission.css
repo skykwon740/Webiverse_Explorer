@@ -235,14 +235,21 @@ body.results-open .result-stars {display:block;}
 .d-briefing .d-continue {position:sticky;bottom:0;box-shadow:0 -10px 0 var(--bg);}
 
 /* top bar: found-alien gauge (rank stepper) */
-#top {display:flex;gap:12px;align-items:center;}
+#top {display:grid;grid-template-columns:auto auto 1fr;column-gap:8px;row-gap:14px;align-items:center;}
+/* 계급 게이지 위 '밝힌 칸 수' 막대 (2026-12-05). 두 줄이 같은 칸(이름 | 숫자 | 막대)을 써서 막대 시작이 계급 게이지와 맞는다 */
+#top > #area,#top > #found {display:contents;}
+#area {color:var(--ui);}
+#areaLabel {color:var(--ui);white-space:nowrap;}
+#areaNum {font-weight:normal;color:var(--fg);white-space:nowrap;}
+#areaBar {position:relative;flex:1;height:8px;margin:0 8px;background:var(--dim);}   /* 채운 만큼만 밝고(UI 파랑) 나머지는 어둡게(계급 선과 같은 --dim) */
+#areaBar i {display:block;height:100%;width:0;background:var(--ui);}
 #found {flex:1;min-width:0;gap:8px;}
 #foundLabel,#foundNum {white-space:nowrap;}
 #foundNum {font-weight:normal;color:var(--fg);}
 #foundRank {color:#9aa7ae;font-family:'Galmuri11',monospace;font-size:12px;white-space:nowrap;font-weight:normal;}
 #meter {display:flex;min-width:60px;padding:0;gap:0;}
 /* 단계 표시: 선 위 동그라미(계급이 바뀌는 지점) + 그 아래 계급 이름 */
-#meter.stepper {position:relative;display:block;height:32px;border:0;margin:0 8px;}
+#meter.stepper {position:relative;display:block;height:32px;border:0;margin:0 15px;}   /* 양 끝 동그라미(14px)의 바깥 끝이 밝힌 칸 수 막대 양 끝과 맞게: 막대 여백 8px + 동그라미 반 7px */
 #meter .step-track {position:absolute;top:6px;height:2px;background:var(--dim);}
 #meter .step-track i {display:block;height:100%;width:0;background:var(--ui);}
 #meter .step {position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;}   /* 이름은 선·원에서 떨어져 아래에 */
@@ -257,7 +264,7 @@ body.results-open .result-stars {display:block;}
 #meter .step[data-state="done"] .step-name {color:#9aa7ae;}
 #meter .step[data-state="now"] .step-dot {background:var(--ui);border-color:var(--ui);color:var(--bg);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ui);}
 #meter .step[data-state="now"] .step-name {color:var(--fg);}
-@media(max-width:600px){#top {gap:8px;padding:12px 10px;}#found {gap:6px;font-size:13px;}#foundRank {display:none;}
+@media(max-width:600px){#top {gap:8px;padding:12px 10px;}#found,#area {gap:6px;font-size:13px;}#foundRank {display:none;}
   /* 좁은 화면: 이름이 겹치지 않게 지금 계급 이름만 */
   #meter .step:not([data-state="now"]) .step-name {display:none;}}
 

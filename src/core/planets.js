@@ -42,6 +42,17 @@ export function createPlanet(name='',storage=globalThis.localStorage) {
   if(!write([...list,made],storage))return null;
   return made;
 }
+// 같은 단어의 행성: 앞뒤 공백·여러 칸 띄어쓰기·대소문자 차이는 같은 단어로 본다
+const sameWord=name=>String(name??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+export function planetByName(name,storage=globalThis.localStorage) {
+  const key=sameWord(name);if(!key)return null;
+  return planetList(storage).find(p=>sameWord(p.name)===key)??null;
+}
+// 이름 없는 초안 행성을 지운다 (이미 있는 단어를 골라 그 행성으로 옮겨 갈 때)
+export function removePlanet(id,storage=globalThis.localStorage) {
+  const list=records(storage);if(!list.some(p=>p.id===id))return false;
+  return write(list.filter(p=>p.id!==id),storage);
+}
 export function renamePlanet(id,name,storage=globalThis.localStorage) {
   const list=records(storage),index=list.findIndex(p=>p.id===id);
   if(index<0||!name.trim())return false;
