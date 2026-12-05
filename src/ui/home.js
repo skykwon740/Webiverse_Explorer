@@ -2,6 +2,7 @@
 // 처음 들어올 때와 탐험을 마친 뒤에 같은 화면을 본다. 행성에는 지금까지 걸어온 길이 무늬로 남는다.
 import {createStarfield} from './stars.js';
 import {makeShareUrl,renderQr} from './share.js';   // 공유 링크·QR (주소창·스크립트를 다루므로 ui 층)
+import {startHomeTour} from './home-tour.js';
 import {planetList,metOn,rankScoreOn} from '../core/planets.js';
 import {readPlanetMap} from '../core/planet-map.js';
 import {RANKS,rankOf,gaugeSegments} from '../core/ranks.js';
@@ -102,8 +103,8 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   const root=document.createElement('main');
   root.id='home';root.setAttribute('aria-labelledby','homeTitle');
   root.innerHTML=`<canvas class="home-stars" aria-hidden="true"></canvas>
-    <h1 id="homeTitle">내 행성계</h1>
-    <p class="home-hint">새 단어를 탐험해 나만의 행성을 만들어보세요.</p>
+    <h1 id="homeTitle">행성계</h1>
+    <p class="home-hint">새 단어를 탐험하여 행성계를 넓혀보아요.</p>
     <div class="home-system"><div class="home-space"><canvas class="home-sun" width="${SUN_SIZE}" height="${SUN_SIZE}" aria-hidden="true"></canvas><ol class="home-planets"></ol></div></div>
     <section class="home-summary" aria-label="탐험 통계"></section>
     <div class="home-actions"><button type="button" class="home-share">내 행성계 공유하기</button></div>
@@ -208,5 +209,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
     modal.querySelector('.home-share-close').onclick=()=>{modal.hidden=true;};
   });
   root.querySelector('.home-reset').addEventListener('click',()=>onReset?.());
+  // 행성계 튜토리얼: 처음 / 첫 탐험 뒤 / 행성 2개 이상일 때 한 번씩 (home-tour.js)
+  startHomeTour({root,storage,planets:planets.length,met:totalMet});
   return root;
 }

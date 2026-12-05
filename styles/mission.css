@@ -10,7 +10,7 @@
 
 /* radio window */
 .d-radio {position:fixed;z-index:30;left:50%;bottom:20px;transform:translateX(-50%);
-  width:min(560px,calc(100vw - 32px));min-height:124px;padding:14px 52px 38px 86px;cursor:pointer;
+  width:min(560px,calc(100vw - 32px));min-height:124px;padding:14px 18px 38px 86px;cursor:pointer;
   background:var(--bg);border:2px solid var(--ui);box-shadow:4px 4px 0 #0b0b10, inset 0 0 0 2px #22222b;}
 .d-radio::before {content:'';position:absolute;left:14px;top:14px;width:56px;height:56px;
   background:repeating-linear-gradient(0deg,#22222b 0 2px,transparent 2px 4px),#1d2a30;border:2px solid var(--ui);}
@@ -18,17 +18,23 @@
 .d-icon-b {fill:var(--ui);} .d-icon-o {fill:var(--node);animation:d-blink 1.2s steps(2) infinite;}
 @keyframes d-blink {50%{opacity:.35;}}
 .d-label {color:var(--node);margin-right:8px;}
-.d-step {position:absolute;right:46px;top:13px;color:var(--ui);font-family:'Galmuri11',monospace;font-size:12px;}
-.d-text {display:inline;line-height:1.7;}
-.d-more {position:absolute;right:10px;bottom:6px;padding:2px 10px;font-size:12px;border:2px solid var(--ui);background:var(--ui);color:var(--bg);animation:d-next 1s steps(2) infinite;}
-.d-more:hover {background:var(--fg);border-color:var(--fg);color:var(--bg);}
-@keyframes d-next {50%{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ui);}}
+.d-step {position:absolute;right:14px;top:13px;color:var(--ui);font-family:'Galmuri11',monospace;font-size:12px;}
+/* 단계 표시(1/4)가 오른쪽 위에 있어도 대사 첫 줄이 그 밑으로 들어가지 않게 첫 줄 오른쪽만 비워 둔다 */
+.d-label::before {content:'';float:right;width:36px;height:1.7em;}
+/* 한국어는 어절(단어+조사) 단위로 줄을 바꾼다: '행성' / '이'처럼 갈라지지 않게. 아주 긴 단어만 어쩔 수 없을 때 끊는다 */
+.d-radio,.d-promo,.d-cheer,.d-report {word-break:keep-all;overflow-wrap:anywhere;}
+/* 설명 대사를 읽는 동안: 창을 누르면 다음으로 넘어간다는 표시 ▶ (다음 버튼 대신) */
+.d-more {position:absolute;right:14px;bottom:8px;color:var(--ui);font-size:12px;animation:d-nudge 1s steps(2) infinite;}
+@keyframes d-nudge {50%{transform:translateX(3px);opacity:.5;}}
 .d-more[hidden] {display:none;}
-/* 튜토리얼 닫기: 오른쪽 위 X (.x-close). 단계 표시(1/4)는 그 왼쪽 */
-.d-skip {position:absolute;right:8px;top:8px;}
+.d-text {display:inline;line-height:1.7;}
+/* 튜토리얼 건너뛰기: 원래 건너뛰기 자리(왼쪽 아래)에 글자로 (피드백 12/05-23). 오른쪽 아래 ▶와 겹치지 않는다 */
+.d-skip {position:absolute;left:86px;bottom:6px;border:0;padding:0;background:none;color:#9aa7ae;
+  font-family:'Galmuri11',monospace;font-size:12px;text-decoration:underline;}
+.d-skip:hover {background:none;color:var(--fg);}
 .d-radio.d-notice {cursor:default;min-height:88px;padding-bottom:16px;}
 .d-radio.d-notice .d-more,.d-radio.d-notice .d-skip {display:none;}
-@media(max-width:600px){.d-radio {padding-left:16px;}.d-radio::before,.d-icon {display:none;}}
+@media(max-width:600px){.d-radio {padding-left:16px;}.d-radio::before,.d-icon {display:none;}.d-skip {left:16px;}}
 
 /* side panel tools */
 .d-tools {display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 12px;border-top:2px solid var(--ui);}

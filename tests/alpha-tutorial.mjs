@@ -22,6 +22,7 @@ await journey.run('없는문서','ko');
 assert.deepEqual(messages,[TEAM],'journey reports the team phrase when Wikipedia has no such document');
 assert.equal(inputRetryLine(messages[0]),TEAM,'tutorial reads it as "no such alien"');
 assert.equal(inputRetryLine(''),TEAM);
+assert.equal(inputRetryLine(messages[0],'없는외계인'),'없는외계인 외계인을 찾지 못했다. 다른 관심사를 입력해야 한다.','튜토리얼은 입력한 단어를 넣어 말한다 (12/05)');
 assert.match(inputRetryLine('탐험 경로를 불러오지 못했다. 연결을 확인하고 다시 출발하라.'),/통신 장애/,'network failure keeps its own branch');
 
 // 2) 승인된 삭제 목록: 화면에 나오는 코드에 남아 있지 않다
@@ -54,9 +55,9 @@ assert.equal(Object.entries(source).some(([f,s])=>f!=='src/ui/briefing.js'&&/fro
 
 // 5) 튜토리얼 대사: 자동 열림·조작·가족 안내가 있고, 떠돌이 대사·'이야기 듣기'는 없다
 const tutorial=source['src/ui/tutorial.js'];
-assert.ok(tutorial.includes('도착하면 정보창이 뜬다. 닫은 뒤에는 외계인을 클릭하면 다시 뜬다.'));
-assert.ok(tutorial.includes('휠을 굴리면 확대하거나 축소할 수 있다'));
-assert.ok(tutorial.includes('아래 단어 중 하나를 눌러 가족을 만나러 가라')&&tutorial.includes('↻'));
+assert.ok(tutorial.includes('도착하면 정보창이 뜬다.')&&tutorial.includes('정보창을 닫았다가, 외계인을 클릭해 다시 열어라.'));
+assert.ok(tutorial.includes('드래그해 행성을 돌려라.')&&tutorial.includes('휠을 굴려 확대하거나 축소하라.'));
+assert.ok(tutorial.includes('가족 하나를 눌러 만나러 가라')&&tutorial.includes('↻'));
 assert.ok(tutorial.includes('state.walkPath.length===0'),'waits for the walk to end at the new alien');
 assert.equal(/이야기 듣기|이야기를 들은|떠돌이/.test(tutorial.replace(/\/\/.*$/gm,'')),false);
 console.log('PASS: team not-found phrase and tutorial recognition, approved removals absent and kept texts present, tutorial starts without briefing, tutorial lines cover auto-open, controls and family reroll.');
