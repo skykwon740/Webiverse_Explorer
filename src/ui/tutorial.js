@@ -157,7 +157,7 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
       radio.spot(areaOf(HOOKS.familyHead,HOOKS.familyRule,HOOKS.family));
       // 가족 카드에 마우스를 올려 보면(거리·길 미리보기) 넘어간다. 바로 눌러 버리면 이 안내는 건너뛴다
       const hovered=actions.touched(HOOKS.family);
-      await guard(Promise.race([radio.line('오른쪽 가족 창의 단어들은 이 외계인의 문서에 링크로 걸린 가족이다.'),started]));
+      await guard(Promise.race([radio.line(`정보창 문서에 링크된 단어들이 이 외계인의 가족이다. 그중 ${$(HOOKS.family)?.children.length||3}명이 오른쪽에 나타났다.`),started]));
       if(!chosen)radio.line('가족 카드에 마우스를 올려 거리와 길을 확인하라.',{click:false});
       await guard(Promise.race([hovered,started]));
       // 거리 = 관련도 (PR #29): 관련 깊은 가족일수록 가깝고, 1km마다 한 칸을 걷는다
@@ -209,7 +209,7 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
     const r=rankOf(currentRankScore());
     await guard(radio.line(r.next?`현재 ${r.rank.name}. 다음 계급 ${r.next.name}까지 ${r.left}점 남았다.`:`현재 ${r.rank.name}.`));
     radio.spot(false);
-    await guard(radio.line('새 단어를 입력하면 새 행성이 생기고, 가족을 고르면 지금 행성의 길이 이어진다.'));
+    await guard(radio.line('새 단어를 입력하면 새 행성으로 떠난다. 이 행성을 더 탐험하려면 가족을 골라라.'));
     await guard(radio.line('탐험을 마치면 ‘행성계로 돌아가기’를 눌러 행성계와 전체 기록을 확인하라.'));
   }
 
