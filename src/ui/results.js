@@ -7,8 +7,8 @@ import {createViewer} from './viewer.js';
 import {flushMemo} from './memo.js';
 const labelsEl=document.getElementById('labels');
 let lastLabels='';
-const resultEl=document.getElementById('resultActions'),viewerEl=document.getElementById('viewer');
-const wikiButton=document.getElementById('openWiki'),imageButton=document.getElementById('openImages');
+const resultEl=document.getElementById('resultActions'),viewerEl=document.getElementById('viewer'),familyEl=document.getElementById('familyPanel');
+const imageButton=document.getElementById('openImages');
 const titleEl=document.getElementById('resultTitle'),closeStoryEl=document.getElementById('closeStory');
 let story,autoKey=null;
 const keyOf=n=>n.lang+':'+n.t;
@@ -18,7 +18,6 @@ export function hideResults(){story?.close();resultEl.hidden=true;const n=nodeHe
 // 외계인 칸에 도착하면 정보창이 저절로 열린다. 닫은 뒤에는 서 있는 외계인을 클릭하면 다시 열린다
 export function createResults({onChoose,onFirstContact,planFamily,onPreview}) {
   const viewer=createViewer({onChange(kind){
-    wikiButton.setAttribute('aria-expanded',String(kind==='wiki'));
     imageButton.setAttribute('aria-expanded',String(kind==='images'));
     requestRedraw();
   }});
@@ -44,8 +43,7 @@ export function createResults({onChoose,onFirstContact,planFamily,onPreview}) {
     requestRedraw();
     if(n) {
       titleEl.textContent=n.t;
-      wikiButton.setAttribute('aria-label',n.t+' 위키백과 원문 보기');
-      imageButton.setAttribute('aria-label',n.t+' 이미지 보기');
+      imageButton.setAttribute('aria-label',n.t+' 이미지 더보기');
     }
     showChain();
   }
@@ -53,16 +51,14 @@ export function createResults({onChoose,onFirstContact,planFamily,onPreview}) {
   function enter(){
     if(visitCurrent())showChain();
   }
-  for(const [button,kind] of [[wikiButton,'wiki'],[imageButton,'images']]) {
-    button.addEventListener('click',()=>{
-      const n=nodeHere();if(!n||!story.node)return;
-      enter();viewer.toggle(kind,n,button);
-    });
-  }
+  imageButton.addEventListener('click',()=>{
+    const n=nodeHere();if(!n||!story.node)return;
+    enter();viewer.toggle(n,imageButton);
+  });
   closeStoryEl.addEventListener('click',()=>story.close());
   addEventListener('keydown',event=>{if(event.key==='Escape'&&story.node)story.close();});
   // 요약·후보가 들어오거나 작은 화면을 접고 펴서 크기가 바뀌면 바로 자리를 다시 잡는다
-  new ResizeObserver(requestRedraw).observe(resultEl);
+  const resized=new ResizeObserver(requestRedraw);resized.observe(resultEl);resized.observe(familyEl);
   // 지금 서 있는 외계인을 클릭했는지
   const isAlienHere=cell=>cell===state.here&&Boolean(nodeHere());
   return {arrive,openStory,isAlienHere};
@@ -70,7 +66,7 @@ export function createResults({onChoose,onFirstContact,planFamily,onPreview}) {
 function drawLabels() {
   const showOld = cellPx() >= 9;
   let html = '';
-  resultEl.style.visibility = 'hidden';                 // shown again below if its building is in view
+  resultEl.style.visibility = familyEl.style.visibility = 'hidden';   // shown again below if its building is in view
   state.nodes.forEach((n, idx) => {
     const inTrip = state.trip.includes(idx);
     if (!inTrip && !showOld && nodeCell(n) !== state.here) return;
@@ -95,7 +91,10 @@ function placeOpen(x, y, below, charX = x, charH = 0) {
   const w = resultEl.offsetWidth, h = resultEl.offsetHeight, side = document.getElementById('side').offsetWidth;
   const top = document.getElementById('top').offsetHeight;
   resultEl.style.visibility = 'visible';
-  if (resultEl.classList.contains('open') && innerWidth <= 600) { resultEl.style.left = resultEl.style.top = ''; placeViewer(); return; }   // bottom sheet
+  if (resultEl.classList.contains('open') && innerWidth <= 600) {   // 좁은 화면: 정보창은 위, 가족 고르기는 아래에 붙는 판
+    resultEl.style.left = resultEl.style.top = familyEl.style.left = familyEl.style.top = '';
+    familyEl.style.visibility = 'visible'; placeViewer(); return;
+  }
   // 접힌 정보창(이름표 자리)은 패널 왼쪽 빈 곳 안에
   const right = innerWidth - side, clampX = v => Math.max(w/2 + 8, Math.min(right - w/2 - 8, v));
   if (!resultEl.classList.contains('open')) {
@@ -110,20 +109,31 @@ function placeOpen(x, y, below, charX = x, charH = 0) {
   // 포인터가 창 위에 있으면 높이가 바뀌어도 위아래 자리를 다시 고르지 않는다 (가족 설명·↻로 높이가 바뀔 때 떨림 방지). 넘칠 때만 위로
   if (resultEl.matches?.(':hover') && resultEl.style.top) resultEl.style.top = Math.max(minY, Math.min(parseFloat(resultEl.style.top), maxY - h)) + 'px';
   else resultEl.style.top = Math.max(minY, Math.min(maxY - h, mid - h / 2)) + 'px';
-  placeViewer();
+  placeBeside();
 }
-// 보기 창은 정보창 바로 오른쪽에 윗선을 맞춰 붙인다. 좁은 화면(위쪽에 겹쳐 뜨는 판)이거나 닫혀 있으면 CSS 기본 자리로 둔다
-const VIEWER_GAP = 8;
-function placeViewer() {
-  const free = !viewerEl.hidden && innerWidth > 600 && resultEl.classList.contains('open') && !resultEl.hidden;
-  if (!free) { viewerEl.style.left = viewerEl.style.top = viewerEl.style.right = ''; return; }
+// 정보창 양옆 창 (12/05 사용자 요청): 가족 고르기 창은 정보창 바로 오른쪽(기본으로 열림),
+// 이미지 창(이미지 더보기)은 정보창 바로 왼쪽. 둘 다 같은 간격(8px)을 두고 윗선을 정보창에 맞춘다.
+// 자리가 있든 없든 그 자리 (화면 밖으로 넘치면 위아래만 화면 안으로)
+const SIDE_GAP = 8;
+function placeBeside() {
   // 펼친 정보창은 style.left가 가운데(translate -50%), style.top이 윗선이다
-  const infoRight = parseFloat(resultEl.style.left) + resultEl.offsetWidth / 2, infoTop = parseFloat(resultEl.style.top);
-  const top = document.getElementById('top').offsetHeight;
-  // 자리가 있든 없든 늘 정보창 바로 오른쪽 (사용자 요청 12/05)
+  const half = resultEl.offsetWidth / 2, infoLeft = parseFloat(resultEl.style.left) - half, infoRight = parseFloat(resultEl.style.left) + half;
+  const infoTop = parseFloat(resultEl.style.top), minY = document.getElementById('top').offsetHeight + 8;
+  const topFor = el => Math.max(minY, Math.min(innerHeight - el.offsetHeight - 8, infoTop)) + 'px';
+  if (!familyEl.hidden) {
+    familyEl.style.visibility = 'visible';
+    familyEl.style.left = infoRight + SIDE_GAP + 'px';
+    familyEl.style.top = topFor(familyEl);
+  }
+  placeViewer(infoLeft, topFor);
+}
+// 이미지 창: 정보창 바로 왼쪽. 좁은 화면(위쪽에 겹쳐 뜨는 판)이거나 닫혀 있으면 CSS 기본 자리로 둔다
+function placeViewer(infoLeft, topFor) {
+  const free = !viewerEl.hidden && innerWidth > 600 && resultEl.classList.contains('open') && !resultEl.hidden && topFor;
+  if (!free) { viewerEl.style.left = viewerEl.style.top = viewerEl.style.right = ''; return; }
   viewerEl.style.right = 'auto';
-  viewerEl.style.left = infoRight + VIEWER_GAP + 'px';
-  viewerEl.style.top = Math.max(top + 8, Math.min(innerHeight - viewerEl.offsetHeight - 8, infoTop)) + 'px';
+  viewerEl.style.left = infoLeft - SIDE_GAP - viewerEl.offsetWidth + 'px';
+  viewerEl.style.top = topFor(viewerEl);
 }
 
 export {drawLabels};

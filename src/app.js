@@ -89,7 +89,7 @@ function startGame({draft=false,initialQuery=''}={}) {
       navigation.approach(node,autoMove.checked);
     },
     planFamily(from,family,reserved) {
-      const blocked=['resultActions','side','top'].map(id=>document.getElementById(id).getBoundingClientRect());
+      const blocked=['resultActions','familyPanel','viewer','side','top'].map(id=>document.getElementById(id)).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect());
       const visible=cell=>{
         const point=project(cellVec(cell));
         if(!point)return false;

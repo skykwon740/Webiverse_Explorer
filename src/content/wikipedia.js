@@ -46,14 +46,15 @@ async function describe(lang, title) {
   } catch { return ''; }
 }
 
-// 이야기 창: 문서 앞부분 몇 문장. 문서가 없으면 null
+// 정보창: 문서 첫 문장과 대표 이미지 하나(있으면). 문서가 없으면 null
 async function story(lang, title) {
-  const d = await api(lang, { action: 'query', prop: 'extracts', exintro: 1, explaintext: 1, exsentences: 4, titles: title, redirects: 1 });
+  const d = await api(lang, { action: 'query', prop: 'extracts|pageimages', exintro: 1, explaintext: 1, exsentences: 1,
+    piprop: 'thumbnail', pithumbsize: 400, titles: title, redirects: 1 });
   const page = Object.values(d.query?.pages ?? {})[0];
   if (!page || 'missing' in page || 'invalid' in page) return null;
   if (Number.isInteger(page.pageid)) familyPageIds.set(lang + ':' + title, page.pageid);
-  const text = clean(page.extract);
-  return { t: page.title, summary: text.length > 360 ? text.slice(0, 360) + '…' : text };
+  const text = clean(page.extract), image = page.thumbnail?.source;
+  return { t: page.title, summary: text.length > 360 ? text.slice(0, 360) + '…' : text, ...(image ? { image } : {}) };
 }
 
 // 가족 후보에서 빼는 문서: 날짜·연도·숫자·목록 (사용자 결정 2026-11-21)

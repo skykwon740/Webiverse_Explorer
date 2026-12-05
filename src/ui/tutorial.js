@@ -14,6 +14,7 @@ export const HOOKS={
   window:'#resultActions', // 외계인 앞에 뜨는 정보창
   story:'#story',          // 열린 정보창 본문
   family:'#familyBoxes',   // 가족 3칸
+  familyPanel:'#familyPanel', // 정보창과 따로 뜨는 가족 고르기 창
   familyHead:'.family-head', // “단어”의 가족들 제목 + ↻
   familyRule:'#familyRule',  // 위키백과 문서 링크 단어 중 랜덤 3개
   familyGuide:'#familyGuide',
