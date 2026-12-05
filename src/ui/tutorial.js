@@ -187,10 +187,10 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
     // 조작 안내는 가족을 따라 한 번 걸어 본 뒤, 훈련 종료 직전에 (사용자 요청 11/30). 직접 해 봐야 넘어간다 (피드백 12/05-22)
     const touch=globalThis.matchMedia?.('(pointer: coarse)').matches;
     let done=actions.turned();
-    radio.line(touch?'행성을 끌면 돌릴 수 있다.':'드래그하면 행성을 돌릴 수 있다.',{click:false});
+    radio.line(touch?'행성을 끌어서 돌려 보자.':'드래그해서 행성을 돌려 보자.',{click:false});
     await until(done);
     done=actions.zoomed();
-    radio.line(touch?'두 손가락으로 확대하거나 축소할 수 있다.':'휠을 굴리면 확대하거나 축소할 수 있다.',{click:false});
+    radio.line(touch?'두 손가락으로 확대하거나 축소해 보자.':'휠을 굴려 확대하거나 축소해 보자.',{click:false});
     await until(done);
     // 계급: 위쪽 게이지를 밝히고 설명한다. 게이지에 마우스 올리기·남은 점수·현재 계급 안내는 뺐다 (2026-12-05)
     radio.spot(areaOf(...HOOKS.gauge));
