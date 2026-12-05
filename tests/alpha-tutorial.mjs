@@ -55,7 +55,10 @@ assert.equal(Object.entries(source).some(([f,s])=>f!=='src/ui/briefing.js'&&/fro
 
 // 5) 튜토리얼 대사: 자동 열림·조작·가족 안내가 있고, 떠돌이 대사·'이야기 듣기'는 없다
 const tutorial=source['src/ui/tutorial.js'];
-assert.ok(tutorial.includes('도착하면 정보창이 뜬다.')&&tutorial.includes('정보창을 닫았다가, 외계인을 클릭해 다시 열어라.'));
+assert.ok(tutorial.includes('도착하면 정보창이 뜬다.'));
+// 2026-12-05 뺀 대사: 정보창 닫았다 열기, 하트·메모, 가족 찾는 중, 게이지에 마우스 올리기, 남은 점수, 같은 외계인 한 번
+assert.equal(/정보창을 닫았다가|메모를 남기면|가족의 위치를 찾는 중|게이지에 마우스를 올려|점 남았다|한 번만 센다|8칸/.test(tutorial.replace(/\/\/.*$/gm,'')),false);
+assert.ok(tutorial.includes('(10km마다 +1점)'));
 assert.ok(tutorial.includes('드래그해 행성을 돌려라.')&&tutorial.includes('휠을 굴려 확대하거나 축소하라.'));
 assert.ok(tutorial.includes('가족 하나를 눌러 만나러 가라')&&tutorial.includes('↻'));
 assert.ok(tutorial.includes('state.walkPath.length===0'),'waits for the walk to end at the new alien');

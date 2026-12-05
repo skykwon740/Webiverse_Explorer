@@ -2,8 +2,11 @@
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);if(cls)e.className=cls;e.innerHTML=html;return e;};
 // 무전 창은 화면 아래에 뜬다. 밝힌 곳(구멍)을 가리면 상단 바 바로 아래로 옮긴다.
 // 위로 옮겨도 가리면 아래에 그대로 둔다. hole = {top,bottom} (없으면 null)
-export function radioPlacement(hole,{height,viewport,topBar=0,gap=20}) {
+// span: 무전 창의 가로 자리 {left,right}. 밝힌 곳과 가로로 겹치지 않으면 아래 그대로 둔다
+// (예: 데스크톱 오른쪽 아래 '행성계로 돌아가기' 버튼 — 무전 창은 가운데라 가리지 않는다, 2026-12-05)
+export function radioPlacement(hole,{height,viewport,topBar=0,gap=20,span=null}) {
   if(!hole||!height)return 'bottom';
+  if(span&&hole.left!=null&&(hole.right<=span.left||hole.left>=span.right))return 'bottom';
   const covers=(from,to)=>hole.top<to&&hole.bottom>from;
   const atBottom=covers(viewport-gap-height,viewport-gap),atTop=covers(topBar+8,topBar+8+height);
   return atBottom&&!atTop?'top':'bottom';
@@ -51,13 +54,13 @@ export function createRadio({parent=document.body}={}) {
   const textEl=box.querySelector('.d-text'),stepEl=box.querySelector('.d-step');
   const moreEl=box.querySelector('.d-more'),skipEl=box.querySelector('.d-skip');
 
-  let target=null,typing=null,waitClick=null,readTimer=0,closeTimer=0,session=0;   // session: open()마다 바뀐다. 앞 알림은 남은 문장을 멈춘다
+  let target=null,typing=null,waitClick=null,closeTimer=0,session=0;   // session: open()마다 바뀐다. 앞 알림은 남은 문장을 멈춘다
 
   box.addEventListener('click',event=>{
     if(event.target===skipEl)return;
     if(box.classList.contains('d-notice'))return;
     if(typing){typing();return;}          // 타이핑 중 클릭 → 전부 표시
-    if(waitClick)release();                // 읽는 시간 중 클릭 → 바로 다음 (▶ 표시)
+    if(waitClick)release();                // 다 친 뒤 클릭 → 다음 (▶ 표시)
   });
 
   function open({step='',skip=null}={}) {
@@ -66,31 +69,31 @@ export function createRadio({parent=document.body}={}) {
   }
   function close() {
     clearTimeout(closeTimer);box.hidden=true;spot(false);
-    typing?.();clearTimeout(readTimer);waitClick=null;moreEl.hidden=true;textEl.textContent='';
+    typing?.();waitClick=null;moreEl.hidden=true;textEl.textContent='';
   }
-  function release() { clearTimeout(readTimer);moreEl.hidden=true;const done=waitClick;waitClick=null;done?.(); }
-  // 다 읽을 시간만큼 기다렸다가 넘어간다 (피드백 12/05-22: 다음 버튼 클릭 없앰). 글자 수에 따라 약 2~4초
-  // 기다리는 동안 ▶가 깜빡인다: 창을 누르면 바로 넘어간다
-  function waitRead(text,resolve) { waitClick=resolve;moreEl.hidden=false;readTimer=setTimeout(release,readTime(text)); }
+  function release() { moreEl.hidden=true;const done=waitClick;waitClick=null;done?.(); }
+  // 창을 눌러야 다음 줄로 넘어간다. 저절로 넘어가지 않는다 (2026-12-05: 읽는 시간 뒤 자동 넘김 없앰)
+  // 기다리는 동안 ▶가 깜빡인다
+  function waitRead(resolve) { waitClick=resolve;moreEl.hidden=false; }
   const setStep=step=>{stepEl.textContent=step;};
 
-  // types one line. click:true → 다 친 뒤 읽을 시간이 지나면 끝난다(클릭하면 더 빨리). click:false → 다 치면 바로 끝난다
+  // types one line. click:true → 다 친 뒤 창을 누르면 끝난다. click:false → 다 치면 바로 끝난다
   function line(text,{click=true,speed=48}={}) {
-    clearTimeout(closeTimer);typing?.();clearTimeout(readTimer);waitClick=null;moreEl.hidden=true;
+    clearTimeout(closeTimer);typing?.();waitClick=null;moreEl.hidden=true;
     return new Promise(resolve=>{
       let i=0,timer=0;
       const finish=()=>{
         clearInterval(timer);typing=null;textEl.textContent=text;
-        if(click)waitRead(text,resolve);else resolve();
+        if(click)waitRead(resolve);else resolve();
       };
       typing=finish;textEl.textContent='';
       timer=setInterval(()=>{i++;textEl.textContent=text.slice(0,i);if(i>=text.length)finish();},speed);
     });
   }
-  // 지금 떠 있는 문장을 그대로 두고 읽을 시간만큼 기다린다 (타이핑 중이면 먼저 다 보여준다)
+  // 지금 떠 있는 문장을 그대로 두고 창을 누를 때까지 기다린다 (타이핑 중이면 먼저 다 보여준다)
   function hold() {
     typing?.();
-    return new Promise(resolve=>waitRead(textEl.textContent,resolve));
+    return new Promise(resolve=>waitRead(resolve));
   }
   // short message that closes by itself (승진)
   // 알림이 떠 있는 동안 새 알림이 오면 새 알림이 이어받는다 (앞 알림의 남은 문장·닫기 타이머는 멈춤)
@@ -128,7 +131,8 @@ export function createRadio({parent=document.body}={}) {
     hole.classList.toggle('on',Boolean(r));
     // 좁은 화면에서 아래 판(정보창) 속 가족 칸을 무전 창이 가리지 않게
     const topBar=document.getElementById('top')?.offsetHeight??0;
-    place(radioPlacement(r?{top:y,bottom:y+h}:null,{height:box.offsetHeight,viewport:H,topBar}),topBar);
+    const b=box.getBoundingClientRect();
+    place(radioPlacement(r?{top:y,bottom:y+h,left:x,right:x+w}:null,{height:box.offsetHeight,viewport:H,topBar,span:{left:b.left,right:b.right}}),topBar);
     const boxes=[[0,0,W,y],[0,y+h,W,H-y-h],[0,y,x,h],[x+w,y,W-x-w,h]];
     blockers.forEach((b,i)=>{const [l,t,bw,bh]=boxes[i];
       Object.assign(b.style,{left:l+'px',top:t+'px',width:Math.max(0,bw)+'px',height:Math.max(0,bh)+'px'});});
@@ -136,8 +140,6 @@ export function createRadio({parent=document.body}={}) {
   return {open,close,line,hold,notice,spot,tick,setStep,isBusy,isOpen};
 }
 
-// 한 줄을 다 읽는 데 주는 시간(ms): 짧은 줄 2초, 긴 줄 최대 4초
-export function readTime(text) { return Math.round(Math.min(4000,Math.max(2000,1000+String(text).length*40))); }
 
 // 글꼴(Galmuri)이 다 받아진 뒤에 무전 창을 띄운다. 받기 전에 띄우면 글자 폭이 바뀌면서 창 높이·위치가 흔들린다 (피드백 11/30-1)
 export function fontsReady(timeout=2500) {
