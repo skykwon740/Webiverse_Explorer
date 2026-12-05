@@ -6,7 +6,7 @@ import {awakenCurrentNode,state,load,initializeWalker,nextWalkStep,flushMovement
 import {createJourney} from '../src/journey.js';
 import {createNavigation} from '../src/world/navigation.js';
 import {loadProgress,markMet,currentRankScore} from '../src/core/progress.js';
-import {rankScoreOn,isUnlocked} from '../src/core/planets.js';
+import {rankScoreOn,createPlanet,setPlanet,storageKey} from '../src/core/planets.js';
 import {expeditionPoints} from '../src/core/ranks.js';
 
 const binary=new ArrayBuffer(13),index=new DataView(binary);
@@ -26,7 +26,9 @@ assert.equal(definitionEvidence(basketball,tennis),0);
 
 const memory=new Map();
 globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
-memory.set('webglobe3',JSON.stringify({c:'0'.repeat(CELL_COUNT),n:[],r:[],t:[],h:-1,g:[]}));
+// 새 흐름: 단어로 행성을 만들고 그 행성에서 탐험한다 (저장은 행성 번호가 붙은 키)
+const planet=createPlanet('농구',globalThis.localStorage);assert.ok(setPlanet(planet.id,globalThis.localStorage));
+memory.set(storageKey('webglobe3'),JSON.stringify({c:'0'.repeat(CELL_COUNT),n:[],r:[],t:[],h:-1,g:[]}));
 assert.ok(load());
 const noop=()=>{};
 const journey=createJourney({wiki:{search:async(_lang,q)=>q,describe:async()=>''},
@@ -70,12 +72,11 @@ assert.equal(expeditionPoints(state.nodes),1);
 loadProgress();
 for(let i=0;i<24;i++)markMet('외계인'+i,'ko');
 assert.equal(currentRankScore(),25);
-assert.equal(rankScoreOn(localStorage,1),25);
-assert.ok(isUnlocked(localStorage,2));
+assert.equal(rankScoreOn(localStorage,planet.id),25,'home/rank read the same score from the planet save');
 assert.ok(navigation.walkTo(nodeCell(from)));
 while(state.walkPath.length)navigation.step(nextWalkStep());
 assert.ok(navigation.walkTo(nodeCell(destination)));
 while(state.walkPath.length)navigation.step(nextWalkStep());
 assert.equal(expeditionPoints(state.nodes),1,'the same route never awards twice');
 flushMovementSave();
-console.log('PASS: stable score lookup, 4/8/12 adjacent preview steps, manual walk/reload, first-arrival bonus, and rank/unlock.');
+console.log('PASS: stable score lookup, 4/8/12 adjacent preview steps, manual walk/reload, first-arrival bonus, and rank score.');

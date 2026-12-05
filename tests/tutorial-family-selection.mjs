@@ -32,7 +32,7 @@ for(const [count,auto] of [[3,true],[1,false]]) {
     hold(){if(lines.at(-1)?.startsWith('이렇게 가족을 따라가면')&&state.here===nodeCell(state.nodes[state.trip.at(-1)]))heldAfterArrival=true;return Promise.resolve();},
     line(text,options={}) {
       lines.push(text);
-      if(text.startsWith('관심사를 입력하라.'))setImmediate(()=>journey.run('고양이','ko'));
+      if(text.startsWith('관심사를 입력'))setImmediate(()=>journey.run('고양이','ko'));
       if(text.startsWith('아래 단어 중 하나를 눌러')) {
         assert.equal(options.click,false,'selecting a word must not require an extra radio click');
         // Select immediately, while this instruction would still be typing in the UI.

@@ -1,5 +1,5 @@
 import {CELL_COUNT,cellVec,hash,ll,nodeCell,vec,cellOf,cellNeighbours,legacyCellVec} from './grid.js';
-import {storageKey} from './planets.js';
+import {storageKey,currentPlanet} from './planets.js';
 
 export const UNKNOWN=0,PLAN=1,ROAD=2,BLDG=3,ENTERED=4,GUIDE=5,GUIDE_OFF=6;
 const validCell=c=>Number.isInteger(c)&&c>=0&&c<CELL_COUNT;
@@ -38,7 +38,11 @@ function initialState() {
 export let state=freeze(initialState());
 function commit(patch) { state=freeze({...state,...patch}); }
 
+// 초기화(다시 시작하기·자리 비움 초기화) 뒤에는 저장하지 않는다. 페이지를 떠날 때(pagehide) 이동 저장이 지운 지구본을 되살리던 것
+let savingStopped=false;
+export function stopSaving() { savingStopped=true;clearTimeout(saveTimer); }
 export function save(storage) {
+  if(savingStopped)return false;
   try {
     (storage??globalThis.localStorage).setItem(storageKey('webglobe3'),JSON.stringify({
       c:state.cells.join(''),n:state.nodes,r:state.route,t:state.trip,
@@ -73,7 +77,8 @@ export function load(storage) {
     else [...s.c].forEach((type,c)=>{cells[c]=+type;});
     const cellRoots=Array(CELL_COUNT).fill(-1);
     if(Array.isArray(s.cr)&&s.cr.length===CELL_COUNT)s.cr.forEach((root,c)=>{cellRoots[c]=Number.isInteger(root)?root:-1;});
-    let journeys=Array.isArray(s.j)?s.j.filter(j=>j&&typeof j.start==='string'&&Array.isArray(j.trip)).map((j,i)=>({start:j.start,color:/^#[\da-f]{6}$/i.test(j.color)?j.color:routeColor(i),trip:j.trip.filter(i=>Number.isInteger(i)&&i>=0&&i<nodes.length)})):[];
+    const planetId=currentPlanet()?.id;
+    let journeys=Array.isArray(s.j)?s.j.filter(j=>j&&typeof j.start==='string'&&Array.isArray(j.trip)).map((j,i)=>({start:j.start,color:routeColor(Number.isInteger(planetId)?planetId-1:i),trip:j.trip.filter(i=>Number.isInteger(i)&&i>=0&&i<nodes.length)})):[];
     if(!journeys.length&&trip.length)journeys=[{start:nodes[trip[0]]?.t??'',color:routeColor(0),trip}];
     const cellRootSets=Array.from({length:CELL_COUNT},(_,c)=>Array.isArray(s.cs?.[c])?s.cs[c].filter(root=>Number.isInteger(root)&&root>=0&&root<journeys.length):cellRoots[c]>=0&&cellRoots[c]<journeys.length?[cellRoots[c]]:[]);
     const activeRoot=journeys.length-1;
@@ -95,7 +100,8 @@ let beforeJourney=null;
 export function beginJourney(start='') {
   if(state.busy)return false;
   beforeJourney=state;
-  const journeys=[...state.journeys,{start,color:routeColor(state.journeys.length),trip:[]}];
+  const planetId=currentPlanet()?.id,color=routeColor(Number.isInteger(planetId)?planetId-1:state.journeys.length);
+  const journeys=[...state.journeys,{start,color,trip:[]}];
   commit({cells:state.cells.map(c=>c===PLAN?UNKNOWN:c),guide:Array(CELL_COUNT).fill(0),journeys,activeRoot:journeys.length-1,
     trip:[],route:[],here:-1,walkPath:[],walker:null,upcoming:null,holding:false,
     revealing:true,pending:true,busy:true,dirty:true});return true;
