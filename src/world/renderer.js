@@ -17,6 +17,7 @@ export function setFamilyPreview(plan) {
   if(familyPreview===plan)return;
   familyPreview=plan;requestRedraw();
 }
+const PREVIEW_BLUE='#6fdcff';   // 미리보기 길 = UI 파란색 (--ui, 2026-12-05)
 function drawFamilyPreview() {
   if(!familyPreview||familyPreview.from!==state.here)return;
   const points=[familyPreview.from,...familyPreview.path].map(c=>project(cellVec(c)));
@@ -28,8 +29,8 @@ function drawFamilyPreview() {
     else fctx.moveTo(point.x,point.y);
   });
   fctx.strokeStyle='#141b22';fctx.lineWidth=2;fctx.stroke();
-  fctx.strokeStyle='#b3efff';fctx.lineWidth=.85;fctx.stroke();
-  fctx.fillStyle='#b3efff';
+  fctx.strokeStyle=PREVIEW_BLUE;fctx.lineWidth=.85;fctx.stroke();
+  fctx.fillStyle=PREVIEW_BLUE;
   const size=Math.max(.9,Math.min(2,cellPx()*.14));
   points.slice(1).forEach(point=>{
     if(point)fctx.fillRect(point.x-size/2,point.y-size/2,size,size);

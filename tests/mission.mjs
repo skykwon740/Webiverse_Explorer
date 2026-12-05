@@ -45,3 +45,14 @@ mem.set('umm.mission','{broken');loadProgress(storage);assert.equal(progress().m
 let n=0;const off=on('x',()=>n++);emit('x');off();emit('x');assert.equal(n,1);
 const waiting=once('y',d=>d===2);emit('y',1);emit('y',2);assert.equal(await waiting,2);
 console.log('PASS: 4 rank thresholds, gauge segments, interests list, distinct-alien progress, persistence, corrupt save, event bus.');
+// 밝힌 면적 (계급 게이지 위 막대): 길·건물·들어간 칸은 세고, 모르는 땅·안내 점선은 빼고 센다
+{
+  const {exploredShare,UNKNOWN,PLAN,ROAD,BLDG,ENTERED,GUIDE,GUIDE_OFF}=await import('../src/core/state.js');
+  const {areaText,countText}=await import('../src/ui/gauge.js');
+  assert.equal(exploredShare([UNKNOWN,PLAN,ROAD,BLDG,ENTERED,GUIDE,GUIDE_OFF,UNKNOWN]),4/8);
+  assert.equal(exploredShare([]),0);
+  assert.equal(areaText(0),'0%');assert.equal(areaText(.00008),'0.01%','A tiny share is not shown as 0');assert.equal(areaText(.0078),'0.78%');
+  assert.equal(areaText(.237),'23.7%');assert.equal(areaText(.99999),'99.9%','Never shows 100% before every tile is found');assert.equal(areaText(1),'100.0%');
+  assert.equal(countText(5,2562),'5/2,562 (0.20%)');assert.equal(countText(0,2562),'0/2,562 (0%)');assert.equal(countText(608,2562),'608/2,562 (23.7%)');
+  console.log('PASS explored area share');
+}

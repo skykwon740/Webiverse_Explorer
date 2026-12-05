@@ -1,3 +1,3 @@
 // 위키백과에 없는 단어를 입력했을 때의 안내 (팀 결정 문구).
 // journey.js가 화면에 알리고, 튜토리얼 1/4(ui)도 이 문구로 '결과 없음'을 알아본다.
-export const NOT_FOUND_MESSAGE='그 이름의 외계인을 찾지 못했다. 다른 관심사를 입력하라.';
+export const NOT_FOUND_MESSAGE='그 이름의 행성을 찾지 못했다. 다른 관심사를 입력하라.';
