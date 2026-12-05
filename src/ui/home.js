@@ -152,8 +152,12 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
     const flat=!!narrow?.matches;root.classList.toggle('home-flat',flat);
     if(flat){system.style.width=system.style.height=space.style.width=space.style.height=space.style.transform='';return;}
     space.style.width=layout.width+'px';space.style.height=layout.height+'px';
-    const avail=Math.max(320,(globalThis.innerWidth||1200)-32),availH=Math.max(320,(globalThis.innerHeight||800)-130);
-    const k=Math.max(.5,Math.min(1,avail/layout.width,availH/layout.height));
+    // 세로: 화면 높이에서 제목·안내·통계 상자·간격·여백을 뺀 만큼만 쓴다 → 행성이 많아도 '내 행성계' 제목이 잘리지 않는다
+    const cs=getComputedStyle(root),gap=parseFloat(cs.rowGap)||0,pad=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0);
+    const others=[...root.children].filter(e=>e!==system&&!e.hidden&&getComputedStyle(e).position!=='fixed');
+    const used=others.reduce((sum,e)=>sum+e.offsetHeight,0)+gap*others.length+pad;
+    const avail=Math.max(320,(globalThis.innerWidth||1200)-32),availH=Math.max(200,(globalThis.innerHeight||800)-used);
+    const k=Math.max(.35,Math.min(1,avail/layout.width,availH/layout.height));
     system.style.width=layout.width*k+'px';system.style.height=layout.height*k+'px';space.style.transform=`scale(${k})`;
   };
   let t=0;
@@ -193,7 +197,10 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   const missions=planets.map(p=>{try{return JSON.parse(storage?.getItem(`umm.mission@${p.id}`))?.met??[];}catch{return[];}});
   const totalMet=missions.reduce((sum,met)=>sum+new Set(met).size,0);
   const rankCount=planets.filter(p=>rankOf(rankScoreOn(storage,p.id)).index===RANKS.length-1).length;   // 1급(행성의 지배자)이 된 행성: 계급 점수 기준
-  root.querySelector('.home-summary').innerHTML=`<div><b>${totalMet}</b><span>만난 외계인</span></div><div><b>${planets.length}</b><span>생성된 행성 개수</span></div><div><b>${rankCount}</b><span>정복한 행성 개수<small>1급이 된 행성 수</small></span></div>`;
+  // 통계 칸: 결과 화면 카드처럼 네모 상자 안에 이름(위) · 숫자(아래), 가운데 정렬 (2026-12-05)
+  root.querySelector('.home-summary').innerHTML=`<div><span>만난 외계인</span><b>${totalMet}명</b></div><div><span>생성된 행성 개수</span><b>${planets.length}개</b></div><div><span>정복한 행성 개수</span><b>${rankCount}개</b></div>`;
+  fit();place();   // 통계 상자가 채워진 뒤 높이를 다시 재서 행성계 크기를 맞춘다
+  globalThis.document?.fonts?.ready?.then(()=>{if(root.isConnected){fit();place();}});   // 글꼴이 늦게 와서 글 높이가 바뀌어도 다시 맞춘다
   const modal=root.querySelector('.home-share-modal');
   root.querySelector('.home-share').addEventListener('click',async()=>{
     modal.hidden=false;modal.innerHTML='<div class="home-share-card"><button type="button" class="home-share-close x-close" aria-label="공유 창 닫기">×</button><h2>내 행성계 공유하기</h2><div class="home-qr" aria-label="공유 QR 코드"></div><label for="home-share-link">공유 링크</label><div class="home-link-row"><input id="home-share-link" readonly><button type="button" class="home-copy">링크 복사</button></div><p class="home-share-status" role="status"></p></div>';
