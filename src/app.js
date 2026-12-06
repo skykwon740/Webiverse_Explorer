@@ -60,6 +60,7 @@ function installIdleReset() {
 await restoreSharedGalaxy(store);
 installIdleReset();
 const params=new URLSearchParams(location.search),asked=Number(params.get('planet'));
+try {
 if(params.has('new')) {
   const draft=createPlanet('',store);
   if(draft&&setPlanet(draft.id,store))startGame({draft:true});
@@ -67,6 +68,7 @@ if(params.has('new')) {
 } else if(setPlanet(asked,store)) {
   startGame({initialQuery:params.get('start')||''});
 } else createHome({storage:store,onEnter:id=>location.assign(planetUrl(id)),onCreate:()=>location.assign(planetUrl(null,'new')),onReset:resetApp});
+} finally {document.documentElement.classList.add('booted');}   // 화면이 정해졌으니 보인다 (base.css의 html:not(.booted)). 오류가 나도 빈 화면으로 남지 않게
 
 function startGame({draft=false,initialQuery=''}={}) {
   load();

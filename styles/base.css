@@ -19,3 +19,7 @@
   .x-close:hover { color:var(--fg); background:none; }
   button:disabled {opacity:.6;cursor:wait;}
   [hidden] {display:none !important;}
+
+/* 첫 로딩: 홈화면인지 행성 화면인지 정해지기 전에는 아무것도 보이지 않게 (행성 탐색 UI가 잠깐 나타났다 사라지지 않도록) */
+/* app.js가 화면을 정한 뒤 html에 booted를 붙인다 */
+html:not(.booted) body>* {visibility:hidden;}
