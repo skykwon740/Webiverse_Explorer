@@ -5,30 +5,32 @@ async function api(lang, p) {
   if (d.error) throw new Error(d.error.info || '위키백과 요청이 거절되었습니다.');
   return d;
 }
-// 검색 제목이 입력과 정확히 같으면 우선하고, 아니면 위키백과 검색 순위의 첫 결과를 쓴다.
-// 결과가 없으면 입력 속 단어 이름의 문서가 있는지 본다.
-// 둘 다 없으면 '위키백과에 없는 단어'다 (팀 결정: 이 이름의 외계인이 없다는 안내).
+// 단어 → 위키백과 문서 (12/06 수정: '인간'이 '인간의 음경'으로 가던 문제)
+// 1. 입력을 제목으로 바로 찾는다. 넘겨주기를 따라간다 (위키백과 검색창에 치고 엔터와 같다: '인간' → '사람')
+// 2. 없으면 본문 검색 상위 결과 중 띄어쓰기·대소문자·괄호를 뺐을 때 입력과 완전히 같은 제목만 쓴다 ('뉴욕시' → '뉴욕 시')
+//    제목이 입력을 품기만 하는 문서('인간의 음경')나 입력 속 다른 단어의 문서는 쓰지 않는다
+// 3. 둘 다 없으면 '위키백과에 없는 단어'다 (팀 결정: 이 이름의 외계인이 없다는 안내)
 async function search(lang, q) {
-  const d = await api(lang, { action: 'query', list: 'search', srsearch: q, srlimit: 5, srnamespace: 0 });
-  const hit = matchTitle(q, (d.query.search ?? []).map(r => r.title));
-  if (hit) return hit;
-  const words = wordsOf(q);
-  if (!words.length) return undefined;
-  const t = await api(lang, { action: 'query', titles: words.join('|'), redirects: 1 });
-  const found = new Map();
-  for (const r of [...(t.query?.normalized ?? []), ...(t.query?.redirects ?? [])]) found.set(r.from, r.to);
-  const exists = new Set(Object.values(t.query?.pages ?? {}).filter(p => !('missing' in p) && !('invalid' in p)).map(p => p.title));
-  for (const w of words) { let title = w; while (found.has(title)) title = found.get(title); if (exists.has(title)) return title; }
-  return undefined;
+  const word = (q || '').replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!word) return undefined;
+  const direct = await lookupTitle(lang, word);
+  if (direct) return direct;
+  const d = await api(lang, { action: 'query', list: 'search', srsearch: word, srlimit: 5, srnamespace: 0 });
+  return matchTitle(word, (d.query?.search ?? []).map(r => r.title));
+}
+// 제목 그대로의 문서 (넘겨주기·표기 정리 따라감). 없으면 undefined
+async function lookupTitle(lang, title) {
+  const t = await api(lang, { action: 'query', titles: title, redirects: 1 });
+  const page = Object.values(t.query?.pages ?? {})[0];
+  return page && !('missing' in page) && !('invalid' in page) ? page.title : undefined;
 }
 const clean = s => (s || '').replace(/\s*[(（][^)）]*[)）]/g, '').replace(/\s+/g, ' ').trim();
-const wordsOf = q => [...new Set(clean(q).split(' ').filter(w => w.length >= 2))];
-const exactTitleKey = s => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
-// 정확히 일치하는 제목을 먼저 고르고, 없으면 위키백과가 가장 관련 있다고 정렬한 첫 결과를 쓴다.
+const squash = s => clean(s).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+// 띄어쓰기·대소문자·괄호를 빼고 입력과 완전히 같은 첫 제목 (검색 순서대로). 없으면 undefined
 function matchTitle(q, titles) {
-  const want = exactTitleKey(q);
+  const want = squash(q);
   if (!want) return undefined;
-  return titles.find(t => exactTitleKey(t) === want) ?? titles[0];
+  return titles.find(t => squash(t) === want);
 }
 const firstLine = (text, max) => {
   const line = (text.match(/^.*?(다\.|\.\s)/) || [text])[0].trim();
