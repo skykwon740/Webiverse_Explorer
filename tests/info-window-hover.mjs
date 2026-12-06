@@ -29,7 +29,7 @@ $('side').offsetWidth=300;$('top').offsetHeight=48;
 const {load,BLDG,ROAD}=await import('../src/core/state.js');
 const {CELL_COUNT,cellVec,cellNeighbours,ll}=await import('../src/core/grid.js');
 const {initializeCamera}=await import('../src/world/camera.js');
-const {resize}=await import('../src/world/renderer.js');resize();
+const {resize,project,PX}=await import('../src/world/renderer.js');resize();
 const {createResults,drawLabels}=await import('../src/ui/results.js');
 
 // 캐릭터가 외계인 칸(a)에 서 있고, 카메라는 그 칸을 본다
@@ -46,6 +46,9 @@ assert.equal(box.hidden,false);assert.equal(box.classList.contains('open'),true)
 const place=height=>{box.offsetHeight=height;drawLabels();return {left:box.style.left,top:box.style.top};};
 // 포인터가 밖에 있으면: 높이에 맞춰 자리를 다시 고른다 (예전 동작 유지)
 const short=place(420),tall=place(520);
+// 펼친 정보창은 캐릭터(외계인 칸)를 가리지 않게 그 오른쪽에 뜬다 (사용자 요청 12/05)
+const charX=project(cellVec(a)).x*PX;
+for(const h of [200,420,520])assert.ok(parseFloat(place(h).left)-box.offsetWidth/2>charX,`a ${h}px open window sits to the right of the character`);
 assert.ok(short.top&&short.left,'placed');
 assert.notDeepEqual(short,tall,'without the pointer the window re-places itself for a new height');
 // 포인터가 위에 있으면: 설명 줄(+18px)이 생기거나 ↻로 후보가 비었다 차도 자리가 그대로다
@@ -55,13 +58,19 @@ for(const h of [438,300,420,438,420])assert.deepEqual(place(h),before,`height ${
 const over=place(800-parseFloat(before.top)+40);
 assert.equal(over.left,before.left);assert.ok(parseFloat(over.top)<parseFloat(before.top),'overflowing window is lifted');
 assert.ok(parseFloat(over.top)>=48+8,'never under the top bar');
-// 포인터가 위에 있어도 보기 창(원문·이미지)이 열려 오른쪽이 좁아지면 그만큼 옆으로 비킨다
-const held=place(420),viewer=$('viewer');viewer.hidden=false;viewer.offsetWidth=500;
+// 이미지 창이 열려도 정보창은 캐릭터 오른쪽 그 자리 (사용자 요청 12/05: 자리가 있든 없든)
+const held=place(420),viewer=$('viewer');viewer.hidden=false;viewer.offsetWidth=340;
 const beside=place(420);
-assert.ok(parseFloat(beside.left)<parseFloat(held.left),'window steps aside for the opened viewer');assert.equal(beside.top,held.top);
-// 보기 창은 정보창 바로 오른쪽(8px 띄움)에 윗선을 맞춰 붙는다 (사용자 요청 11/30)
-assert.equal(parseFloat(viewer.style.left),parseFloat(beside.left)+box.offsetWidth/2+8,'viewer sits right next to the info window');
+assert.equal(beside.left,held.left,'the info window stays right of the character when the viewer opens');assert.equal(beside.top,held.top);
+// 이미지 창은 정보창 바로 왼쪽(8px 띄움)에 윗선을 맞춰 붙는다 (사용자 요청 12/05)
+assert.equal(parseFloat(viewer.style.left)+340+8,parseFloat(beside.left)-box.offsetWidth/2,'image window sits right next to the info window, on its left');
 assert.equal(viewer.style.top,beside.top,'viewer top lines up with the info window');
+// 가족 고르기 창은 정보창 바로 오른쪽(같은 8px)에 윗선을 맞춰 붙는다 (사용자 요청 12/05)
+const family=$('familyPanel');family.hidden=false;family.offsetWidth=280;family.offsetHeight=270;
+const withFamily=place(420);
+assert.equal(parseFloat(family.style.left),parseFloat(withFamily.left)+box.offsetWidth/2+8,'family panel sits right next to the info window');
+assert.equal(family.style.top,withFamily.top,'family panel top lines up with the info window');
+family.hidden=true;
 viewer.hidden=true;place(420);assert.equal(viewer.style.left,'','closed viewer goes back to its CSS place');
 // 포인터가 떠나면 다시 제자리를 고른다
 box.hovered=false;assert.deepEqual(place(420),before);

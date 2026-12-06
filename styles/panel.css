@@ -35,6 +35,13 @@
 #toggles {display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;}
 #toggles label {display:flex;align-items:center;gap:6px;cursor:pointer;}
 #toggles input {flex:none;width:16px;height:16px;padding:0;accent-color:var(--ui);}
-#chain li button {display:block;width:100%;padding:0;border:0;background:none;color:var(--fg);text-align:left;overflow-wrap:anywhere;}
+#chain li .r-word {display:flex;align-items:baseline;gap:6px;}
+#chain li button {display:block;min-width:0;padding:0;border:0;background:none;color:var(--fg);text-align:left;overflow-wrap:anywhere;}
+/* 관심(하트)은 단어 바로 오른쪽, 메모는 설명 아래 (예전 '관심·메모' 창 대신) */
+#chain li span.r-heart,#chain li.here span.r-heart,#chain li.in span.r-heart {flex:none;color:#ffafbb;}   /* 지금·지나온 칸의 루트 색에 덮이지 않게 늘 분홍 */
+/* 메모: 점선 대신 작은 픽셀 말풍선 아이콘(외계인 머리 위 표시와 같은 그림) + 메모 글 */
+#chain li p.r-memo {display:flex;align-items:flex-start;gap:6px;margin-top:4px;color:var(--fg);}
+#chain li p.r-memo .r-memo-icon {flex:none;width:16.5px;height:15px;margin-top:1px;image-rendering:pixelated;}
+#chain li p.r-memo span,#chain li.here p.r-memo span,#chain li.in p.r-memo span {display:block;min-width:0;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;}
 #chain li button:hover {background:none;text-decoration:underline;}
 #chain li.here button,#chain li.in button {color:var(--route-color);}

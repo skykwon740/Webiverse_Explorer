@@ -2,8 +2,11 @@
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);if(cls)e.className=cls;e.innerHTML=html;return e;};
 // 무전 창은 화면 아래에 뜬다. 밝힌 곳(구멍)을 가리면 상단 바 바로 아래로 옮긴다.
 // 위로 옮겨도 가리면 아래에 그대로 둔다. hole = {top,bottom} (없으면 null)
-export function radioPlacement(hole,{height,viewport,topBar=0,gap=20}) {
+// span: 무전 창의 가로 자리 {left,right}. 밝힌 곳과 가로로 겹치지 않으면 아래 그대로 둔다
+// (예: 데스크톱 오른쪽 아래 '행성계로 돌아가기' 버튼 — 무전 창은 가운데라 가리지 않는다, 2026-12-05)
+export function radioPlacement(hole,{height,viewport,topBar=0,gap=20,span=null}) {
   if(!hole||!height)return 'bottom';
+  if(span&&hole.left!=null&&(hole.right<=span.left||hole.left>=span.right))return 'bottom';
   const covers=(from,to)=>hole.top<to&&hole.bottom>from;
   const atBottom=covers(viewport-gap-height,viewport-gap),atTop=covers(topBar+8,topBar+8+height);
   return atBottom&&!atTop?'top':'bottom';
@@ -35,7 +38,8 @@ function radioIcon() {
   return `<svg class="d-icon" viewBox="0 0 ${w} ${h}" aria-hidden="true" shape-rendering="crispEdges">${Object.entries(groups).map(([c,r])=>`<g class="d-icon-${c}">${r}</g>`).join('')}</svg>`;
 }
 
-export function createRadio() {
+// parent: 무전 창을 붙일 곳. 행성계(홈)에서는 홈 화면 안에 붙여야 보인다 (.at-home은 홈 밖을 모두 숨긴다)
+export function createRadio({parent=document.body}={}) {
   // spotlight: one hole with a huge shadow + 4 blockers so only the hole is clickable
   const shade=el('div','d-shade');shade.hidden=true;
   const hole=el('div','d-hole');shade.append(hole);
@@ -44,9 +48,9 @@ export function createRadio() {
   const box=el('section','d-radio');box.hidden=true;
   box.setAttribute('role','dialog');box.setAttribute('aria-label','본부 무전');
   box.innerHTML=`${radioIcon()}<span class="d-label">[본부]</span><span class="d-step"></span>
-    <p class="d-text" aria-live="polite"></p><button type="button" class="d-more" hidden>다음 ▶</button>
-    <button type="button" class="d-skip">닫기</button>`;
-  document.body.append(shade,box);
+    <p class="d-text" aria-live="polite"></p><span class="d-more" aria-hidden="true" hidden>▶</span>
+    <button type="button" class="d-skip">튜토리얼 건너뛰기</button>`;
+  parent.append(shade,box);
   const textEl=box.querySelector('.d-text'),stepEl=box.querySelector('.d-step');
   const moreEl=box.querySelector('.d-more'),skipEl=box.querySelector('.d-skip');
 
@@ -56,7 +60,7 @@ export function createRadio() {
     if(event.target===skipEl)return;
     if(box.classList.contains('d-notice'))return;
     if(typing){typing();return;}          // 타이핑 중 클릭 → 전부 표시
-    if(waitClick){const done=waitClick;waitClick=null;moreEl.hidden=true;done();}
+    if(waitClick)release();                // 다 친 뒤 클릭 → 다음 (▶ 표시)
   });
 
   function open({step='',skip=null}={}) {
@@ -65,27 +69,31 @@ export function createRadio() {
   }
   function close() {
     clearTimeout(closeTimer);box.hidden=true;spot(false);
-    typing?.();waitClick=null;textEl.textContent='';
+    typing?.();waitClick=null;moreEl.hidden=true;textEl.textContent='';
   }
+  function release() { moreEl.hidden=true;const done=waitClick;waitClick=null;done?.(); }
+  // 창을 눌러야 다음 줄로 넘어간다. 저절로 넘어가지 않는다 (2026-12-05: 읽는 시간 뒤 자동 넘김 없앰)
+  // 기다리는 동안 ▶가 깜빡인다
+  function waitRead(resolve) { waitClick=resolve;moreEl.hidden=false; }
   const setStep=step=>{stepEl.textContent=step;};
 
-  // types one line. click:true → resolves after the reader clicks again.
+  // types one line. click:true → 다 친 뒤 창을 누르면 끝난다. click:false → 다 치면 바로 끝난다
   function line(text,{click=true,speed=48}={}) {
     clearTimeout(closeTimer);typing?.();waitClick=null;moreEl.hidden=true;
     return new Promise(resolve=>{
       let i=0,timer=0;
       const finish=()=>{
         clearInterval(timer);typing=null;textEl.textContent=text;
-        if(click){moreEl.hidden=false;waitClick=resolve;}else resolve();
+        if(click)waitRead(resolve);else resolve();
       };
       typing=finish;textEl.textContent='';
       timer=setInterval(()=>{i++;textEl.textContent=text.slice(0,i);if(i>=text.length)finish();},speed);
     });
   }
-  // 지금 떠 있는 문장을 그대로 두고 ▼를 띄워 클릭을 기다린다 (타이핑 중이면 먼저 다 보여준다)
+  // 지금 떠 있는 문장을 그대로 두고 창을 누를 때까지 기다린다 (타이핑 중이면 먼저 다 보여준다)
   function hold() {
     typing?.();
-    return new Promise(resolve=>{moreEl.hidden=false;waitClick=resolve;});
+    return new Promise(resolve=>waitRead(resolve));
   }
   // short message that closes by itself (승진)
   // 알림이 떠 있는 동안 새 알림이 오면 새 알림이 이어받는다 (앞 알림의 남은 문장·닫기 타이머는 멈춤)
@@ -123,13 +131,15 @@ export function createRadio() {
     hole.classList.toggle('on',Boolean(r));
     // 좁은 화면에서 아래 판(정보창) 속 가족 칸을 무전 창이 가리지 않게
     const topBar=document.getElementById('top')?.offsetHeight??0;
-    place(radioPlacement(r?{top:y,bottom:y+h}:null,{height:box.offsetHeight,viewport:H,topBar}),topBar);
+    const b=box.getBoundingClientRect();
+    place(radioPlacement(r?{top:y,bottom:y+h,left:x,right:x+w}:null,{height:box.offsetHeight,viewport:H,topBar,span:{left:b.left,right:b.right}}),topBar);
     const boxes=[[0,0,W,y],[0,y+h,W,H-y-h],[0,y,x,h],[x+w,y,W-x-w,h]];
     blockers.forEach((b,i)=>{const [l,t,bw,bh]=boxes[i];
       Object.assign(b.style,{left:l+'px',top:t+'px',width:Math.max(0,bw)+'px',height:Math.max(0,bh)+'px'});});
   }
   return {open,close,line,hold,notice,spot,tick,setStep,isBusy,isOpen};
 }
+
 
 // 글꼴(Galmuri)이 다 받아진 뒤에 무전 창을 띄운다. 받기 전에 띄우면 글자 폭이 바뀌면서 창 높이·위치가 흔들린다 (피드백 11/30-1)
 export function fontsReady(timeout=2500) {

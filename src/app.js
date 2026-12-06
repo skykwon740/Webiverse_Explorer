@@ -1,5 +1,5 @@
 import {state,load,initializeWalker,tickAnimation,nextWalkStep,requestRedraw,consumeRedraw,updateNodeDescription,flushMovementSave,stopSaving} from './core/state.js';
-import {resize,render,project,PX,setFamilyPreview} from './world/renderer.js';
+import {resize,render,project,pose,PX,setFamilyPreview} from './world/renderer.js';
 import {initializeCamera,focusCamera,followWalker,tickCamera,resumeTracking} from './world/camera.js';
 import {createNavigation} from './world/navigation.js';
 import {bindInput} from './world/input.js';
@@ -13,8 +13,10 @@ import {showChain,setStatus,setJourneyBusy,bindSearch,bindRouteList} from './ui/
 import {emit} from './core/events.js';
 import {createMission} from './ui/mission.js';
 import {createFootsteps} from './ui/sound.js';
-import {setPlanet,createPlanet,renamePlanet,currentPlanet} from './core/planets.js';
+import {setPlanet,createPlanet,renamePlanet,currentPlanet,planetByName,removePlanet} from './core/planets.js';
 import {createHome} from './ui/home.js';
+import {floatText} from './ui/float-text.js';
+import {legPoints} from './core/ranks.js';
 import {restoreSharedGalaxy} from './ui/share.js';
 
 // 행성계(홈화면) ↔ 행성. 주소의 ?planet=번호 가 열린 행성이면 그 행성을 탐험하고, 아니면 행성계를 보여 준다.
@@ -89,7 +91,7 @@ function startGame({draft=false,initialQuery=''}={}) {
       navigation.approach(node,autoMove.checked);
     },
     planFamily(from,family,reserved) {
-      const blocked=['resultActions','side','top'].map(id=>document.getElementById(id).getBoundingClientRect());
+      const blocked=['resultActions','familyPanel','viewer','side','top'].map(id=>document.getElementById(id)).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect());
       const visible=cell=>{
         const point=project(cellVec(cell));
         if(!point)return false;
@@ -106,9 +108,21 @@ function startGame({draft=false,initialQuery=''}={}) {
     results.arrive();
     memo.show(state.nodes.find(n=>nodeCell(n)===state.here));
     if(next&&nodeCell(next)===state.here) {
-      const leg=state.nodes.find(node=>nodeCell(node)===state.here)?.familyLeg;
+      const here=state.nodes.find(node=>nodeCell(node)===state.here),leg=here?.familyLeg;
       next=null;
-      setStatus(leg?.done&&leg.revealed?`새 타일 ${leg.revealed}칸을 밝혔다.`:'');
+      setStatus('');   // '새 타일 N칸을 밝혔다.' 안내는 뺐다 (2026-12-05, 밝힌 칸 수는 상단 막대에 보인다)
+      // 대신 캐릭터 머리 위에 '+N칸'이 떠올랐다 사라진다 (이번 이동으로 새로 밝힌 칸)
+      if(leg?.done) {
+        const cell=state.here;
+        const above=lift=>()=>{
+          const p=project(cellVec(cell));if(!p)return null;
+          const f=pose(p,here),reach=f.head+8;return {x:(f.bx+f.ux*reach)*PX,y:(f.by+f.uy*reach)*PX-lift};
+        };
+        if(leg.revealed)floatText(`+${leg.revealed}칸`,above(0));
+        // 이번에 고른 단어까지 거리 10칸마다 승급 가산점 1점: 받으면 '+N칸' 위에 '승급 가산점 +N점'도 띄운다
+        const bonus=legPoints(leg);
+        if(bonus>0)floatText(`승급 가산점 +${bonus}점`,above(leg.revealed?26:0),{kind:'bonus'});   // 새 칸이 없어도 거리만큼은 받는다
+      }
     }
     emit('arrive');
   }
@@ -171,6 +185,12 @@ function startGame({draft=false,initialQuery=''}={}) {
   async function startNewPlanet(query,lang) {
     const word=String(query||'').trim();if(!word)return;
     lang=lang||(/[ㄱ-ㅎ가-힣]/.test(word)?'ko':'en');
+    // 이미 행성이 있는 단어면 새로 만들지 않고 그 행성으로 간다 (같은 단어 행성이 두 개 생기던 오류)
+    const existing=planetByName(word,store);
+    if(existing) {
+      if(draft)removePlanet(currentPlanet().id,store);   // 방금 만든 이름 없는 초안은 지운다
+      location.assign(planetUrl(existing.id));return;
+    }
     if(draft) {
       draft=false;renamePlanet(currentPlanet().id,word,store);
       return journey.run(word,lang);

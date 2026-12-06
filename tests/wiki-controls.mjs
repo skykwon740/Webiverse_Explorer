@@ -69,13 +69,12 @@ input.value='   ';bar.fire('submit');assert.equal(searches.length,0);
 input.value='a'.repeat(101);bar.fire('submit');assert.equal(searches.length,0);
 input.value='  여행  ';bar.fire('submit');assert.deepEqual(searches,['여행']);
 let prevented=false;input.fire('keydown',{key:'Enter',isComposing:true,preventDefault(){prevented=true;}});assert.equal(prevented,true);
-// 메모는 [저장] 버튼을 눌러야 저장된다 (피드백 11/30-4. 예전 팀 결정은 자동 저장)
+// 메모는 자동 저장 (12/05 정보창 수정 24: 저장 버튼을 빼고 원래 자동 저장으로)
 const {createMemo}=await import('../src/ui/memo.js');
-const memo=createMemo();memo.show(en);
+const memo=createMemo({delay:20});memo.show(en);
 const memoInput=document.getElementById('memoText');memoInput.value='안전한 메모';memoInput.fire('input');
 assert.notEqual(getInterest(en).memo,'안전한 메모');
-await new Promise(resolve=>setTimeout(resolve,80));assert.notEqual(getInterest(en).memo,'안전한 메모','memo is saved only by the save button');
-document.getElementById('memoSave').fire('click');assert.equal(getInterest(en).memo,'안전한 메모');
+await new Promise(resolve=>setTimeout(resolve,80));assert.equal(getInterest(en).memo,'안전한 메모','memo saves itself shortly after typing');
 document.getElementById('heart').fire('click');assert.equal(getInterest(en).heart,true);
 memo.show(ko);assert.equal(memoInput.value,'<script>메모</script>');
-console.log('PASS: actual click/drag/right-click handlers, mouse-only world bindings, search limits/IME, memo save button/heart and node switching.');
+console.log('PASS: actual click/drag/right-click handlers, mouse-only world bindings, search limits/IME, memo autosave/heart and node switching.');

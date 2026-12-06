@@ -8,7 +8,6 @@ import {createTutorial} from './tutorial.js';
 import {createEnding} from './ending.js';
 import {createWanderer} from './wanderer.js';
 import {createGauge} from './gauge.js';
-import {createCollection} from './collection.js';
 import {createPromotion} from './promotion.js';
 
 export function createMission({startJourney,onHome}) {
@@ -17,7 +16,6 @@ export function createMission({startJourney,onHome}) {
   const radio=createRadio();
   const gauge=createGauge();
   const promotion=createPromotion();
-  createCollection();
   const ending=createEnding({onReplayTutorial:()=>begin(),onHome});
   const tutorial=createTutorial({radio,onFinish(first){emit('tutorialDone');announce(first?-1:undefined);}});
 
@@ -25,10 +23,10 @@ export function createMission({startJourney,onHome}) {
   function announce(prev=lastRank) {
     const r=rankOf(currentRankScore());gauge.update();
     if(r.index!==lastRank)requestRedraw();   // 헬멧 색·따라다니는 작은 외계인이 계급을 따른다
-    // 승진: 배너 + 효과음 + 따라오는 외계인 말풍선 (피드백 11/30-7). 튜토리얼 무전 창과 구별된다
+    // 승진: 배너(지배자는 가운데 팝업) + 효과음 + 따라오는 외계인 말풍선 (피드백 11/30-7). 튜토리얼 무전 창과 구별된다
     if(r.index>prev&&r.index>0&&!tutorial.isRunning())
       promotion.celebrate(r.rank,r.index,[
-        r.next?`다음 계급 ${r.next.name}까지 ${r.left}점`:'최고 계급 달성! 행성계에서 새 행성을 시작할 수 있다.']);
+        r.next?`다음 계급 ${r.next.name}까지 ${r.left}점`:'최고 계급 달성! 새 행성으로 이동하거나, 이 행성을 계속 탐험할 수 있다.'],{final:!r.next});
     lastRank=r.index;
   }
   function meet(t,lang){if(markMet(t,lang))announce();}
@@ -39,7 +37,7 @@ export function createMission({startJourney,onHome}) {
   const wanderer=createWanderer({
     demo,
     // 승진 통보 같은 무전이 떠 있는 동안에는 나타나지 않는다
-    canAppear:()=>progress().tutorial&&!tutorial.isRunning()&&!state.busy&&!radio.isOpen(),
+    canAppear:()=>progress().tutorial&&!tutorial.isRunning()&&!state.busy&&!radio.isOpen()&&!promotion.isShowing(),
     onMeet:(t,lang)=>{markWanderer(t,lang);meet(t,lang);},
     onFollow:(t,lang)=>{const q=document.getElementById('q');if(q)q.value=t;startJourney(t,lang);},
   });

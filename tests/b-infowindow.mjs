@@ -22,7 +22,7 @@ globalThis.fetch=async url=>{
   if(u.pathname.startsWith('/api/rest_v1/page/media-list/'))return {ok:restStatus===200,status:restStatus,json:async()=>({items:restItems})};
   const p=u.searchParams,body=json=>({ok:true,json:async()=>json});
   if(p.get('prop')==='links')return body({query:{pages:{1:{title:p.get('titles'),ns:0,links:'ABCDEFGHI'.split('').map(c=>({ns:0,title:'가족'+c}))}}}});
-  if(p.get('exsentences')==='4')return body({query:{pages:{1:{title:p.get('titles'),ns:0,extract:'요약 문장이다. 둘째 문장이다.'}}}});
+  if(p.get('prop')==='extracts|pageimages')return body({query:{pages:{1:{title:p.get('titles'),ns:0,extract:'요약 첫 문장이다.',thumbnail:{source:'https://upload.wikimedia.org/x/400px-Ball.jpg'}}}}});
   const pages={};p.get('titles').split('|').forEach((t,i)=>{pages[100+i]={title:t,ns:0,extract:t+'는 설명이다.'};});
   return body({query:{pages}});
 };
@@ -57,7 +57,7 @@ const press=key=>windowListeners.keydown.forEach(h=>h({key}));
 globalThis.ResizeObserver=class{observe(){}};
 globalThis.innerWidth=1200;globalThis.innerHeight=800;globalThis.devicePixelRatio=1;
 const store=new Map();globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
-for(const id of ['resultActions','story','viewer','wikiFrame','imageGrid','viewerNote','storyRetry'])$(id).hidden=true;
+for(const id of ['resultActions','story','familyPanel','storyImage','viewer','imageGrid','viewerNote','storyRetry'])$(id).hidden=true;
 
 const core=await import('../src/core/state.js');   // state는 바뀌는 바인딩이라 core.state로 읽는다
 const {load,jumpTo,beginExtension,finishExtension,queueWalk,BLDG,ROAD}=core;
@@ -74,7 +74,7 @@ store.set('webglobe3',JSON.stringify({c:cells.join(''),n:[{t:'농구',lang:'ko',
 assert.equal(load(),true);
 const contacts=[],chosen=[];
 const results=createResults({onChoose:(from,c)=>chosen.push([from.t,c.t]),onFirstContact:n=>contacts.push(n.t)});
-const memo=createMemo();
+const memo=createMemo({delay:10});
 const here=()=>core.state.nodes.find(n=>n.t==='농구'&&core.state.here===a);
 const arrive=()=>{results.arrive();memo.show(core.state.nodes.find(n=>n.t==='농구'&&core.state.here===a));};
 const settle=()=>new Promise(resolve=>setTimeout(resolve,40));
@@ -89,20 +89,34 @@ finishExtension();
 // 3) 도착(남은 길 없음·여정 아님)하면 자동으로 열리고, 첫 접촉은 한 번
 arrive();
 assert.equal($('resultActions').hidden,false);assert.equal($('story').hidden,false);
+// 이동 조작(가족 고르기)은 정보창과 따로 뜬다. 가족 기준을 구체적으로 적는다 (12/05 정보창 수정 21·23)
+assert.equal($('familyPanel').hidden,false);
 assert.equal($('familyTitle').textContent,'“농구”의 가족들');
+assert.equal($('familyRule').textContent,'위키백과 문서 속 링크된 단어들 중 무작위로 고른 3개이다.\n만나고 싶은 단어를 선택하라.');
+// 위키백과 원문은 정보창 안 첫 문장 아래에 늘 열려 있다. 원문 버튼은 없다. 이미지 창은 '이미지 더보기'로만 (12/05 정보창 수정)
+assert.equal($('wikiFrame').hidden,false);assert.match($('wikiFrame').src,/^https:\/\/ko\.wikipedia\.org\/wiki\/.*\?useformat=mobile$/);
+assert.equal($('viewer').hidden,true,'image window stays closed until asked');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert.ok(html.includes('<p id="familyRule">문서에 연결된 단어들이 가족으로 나타난다. 만나고 싶은 가족을 선택하라.</p>'));
-for(const gone of ['openStory','id="again"','interestPanel','embedWiki','memoToggle','자동 저장'])assert.equal(html.includes(gone),false,gone);
+for(const gone of ['openStory','id="again"','interestPanel','embedWiki','memoToggle','memoSave','openWiki'])assert.equal(html.includes(gone),false,gone);
+// 하트는 단어 이름 바로 오른쪽 (12/05 정보창 수정 22)
+assert.match(html,/<strong id="resultTitle"><\/strong>\s*<button id="heart"/);
+assert.ok(html.indexOf('id="familyPanel"')>html.indexOf('</section>\n</div>'),'family list lives outside the info window');
+assert.match(html,/<img id="storyImage"[^>]*>\s*<button id="openImages"[^>]*>이미지 더보기<\/button>/,'small "more images" button right under the lead image');
+assert.ok(html.indexOf('id="storySummary"')<html.indexOf('id="wikiFrame"'),'article sits under the first sentence');
+assert.ok(html.indexOf('id="storySummary"')<html.indexOf('id="storyImage"')&&html.indexOf('id="openImages"')<html.indexOf('id="wikiFrame"'),'lead image and its button sit between the first sentence and the article');
+assert.ok(html.indexOf('id="wikiFrame"')<html.indexOf('id="familyPanel"'),'article is inside the info window');
 assert.equal(focused,$('story'));assert.deepEqual(contacts,['농구']);
 await settle();
-assert.equal($('storySummary').textContent,'요약 문장이다. 둘째 문장이다.');
+// 정보창에는 첫 문장과 대표 이미지 하나 (12/05 정보창 수정 20)
+assert.equal($('storySummary').textContent,'요약 첫 문장이다.');
+assert.equal($('storyImage').hidden,false);assert.equal($('storyImage').src,'https://upload.wikimedia.org/x/400px-Ball.jpg');
 assert.equal(names().length,3);assert.equal($('familyGuide').textContent,'','첫 접촉에는 안내 문구가 없다 (고정 한 줄은 따로)');
 // 후보 버튼에는 단어와 설명(호버 때만 보임)이 있고, 고르면 onChoose
 const card=$('familyBoxes').children[0].children[0];
 assert.equal(card.className,'family-card');assert.ok(card.children[1].textContent.endsWith('설명이다.'));
 card.fire('click');assert.deepEqual(chosen,[['농구',names()[0]]]);
 // 4) 같은 칸에서 arrive가 다시 불려도 닫은 창은 저절로 다시 열리지 않는다. 클릭하면 다시 열린다
-$('closeStory').fire('click');assert.equal($('resultActions').hidden,true);
+$('closeStory').fire('click');assert.equal($('resultActions').hidden,true);assert.equal($('familyPanel').hidden,true);assert.equal($('viewer').hidden,true);
 arrive();arrive();assert.equal($('resultActions').hidden,true,'closed window stays closed');
 assert.equal(results.isAlienHere(core.state.here),true);results.openStory();
 assert.equal($('resultActions').hidden,false);assert.deepEqual(contacts,['농구'],'first contact fires once per document');
@@ -122,36 +136,35 @@ assert.equal($('storyRetry').hidden,false);assert.match($('familyGuide').textCon
 globalThis.fetch=realFetch;$('storyRetry').fire('click');await settle();
 assert.equal($('storyRetry').hidden,true);assert.equal(names().length,3);
 
-// 6) 하트·메모: 메모는 [저장]을 눌러야 저장된다 (피드백 11/30-4)
+// 6) 하트·메모: 메모는 자동 저장 (12/05 정보창 수정 24)
 $('heart').fire('click');assert.equal(getInterest(here()).heart,true);assert.equal($('heart').attrs['aria-pressed'],'true');assert.equal($('heart').textContent,'♥');
 $('memoText').value='첫 메모';$('memoText').fire('input');assert.equal(getInterest(here()).memo,'');assert.equal($('memoCount').textContent,'4/500');
-assert.equal($('memoSave').disabled,false);assert.match($('memoStatus').textContent,/저장하지 않은 메모/);
-await settle();assert.equal(getInterest(here()).memo,'','no autosave any more');
-$('memoSave').fire('click');assert.equal(getInterest(here()).memo,'첫 메모');assert.equal($('memoSave').disabled,true);assert.equal($('memoStatus').textContent,'메모를 저장했다.');
-// 7) 보기 창: 원문 → 이미지로 교체, 한 번에 하나 (원문은 정보창이 열릴 때 이미 불러 두었다)
-assert.match($('wikiFrame').src,/\?useformat=mobile$/,'article preloaded when the info window opened');
-$('openWiki').fire('click');
-assert.equal($('viewer').hidden,false);assert.match($('wikiFrame').src,/^https:\/\/ko\.wikipedia\.org\/wiki\/.*\?useformat=mobile$/);
-assert.equal($('wikiFrame').hidden,false);assert.equal($('viewerExternal').textContent,'새 탭으로 열기');assert.equal($('openWiki').attrs['aria-expanded'],'true');
+await settle();assert.equal(getInterest(here()).memo,'첫 메모','saved shortly after typing');assert.equal($('memoStatus').textContent,'');
+// 관심·메모는 따로 모아 보는 창 없이 오른쪽 탐험 경로 목록의 그 단어 옆(하트)·아래(메모)에 바로 보인다 (12/05 사용자 요청)
+assert.match($('chain').innerHTML,/data-node="0">농구<\/button><span class="r-heart"[^>]*>♥<\/span>/);
+assert.match($('chain').innerHTML,/<p class="r-memo"><img class="r-memo-icon" src="assets\/memo-bubble\.png" alt="메모"[^>]*><span>첫 메모<\/span><\/p>/,'memo shows with the small speech-bubble icon');
+assert.equal(fs.existsSync(new URL('../src/ui/collection.js',import.meta.url)),false,'no separate 관심·메모 window');
+assert.equal(fs.readFileSync(new URL('../src/ui/mission.js',import.meta.url),'utf8').includes('createCollection'),false);
+// 7) 이미지 더보기: 정보창 옆 이미지 창. 원문은 정보창 안에 그대로
 $('openImages').fire('click');
-assert.equal($('wikiFrame').hidden,true,'only one overlay at a time (the article stays preloaded, hidden)');
-assert.equal($('openWiki').attrs['aria-expanded'],'false');assert.equal($('openImages').attrs['aria-expanded'],'true');
+assert.equal($('viewer').hidden,false);assert.equal($('wikiFrame').hidden,false,'article stays in the info window');
+assert.equal($('openImages').attrs['aria-expanded'],'true');
 assert.match($('viewerExternal').href,/^https:\/\/www\.google\.com\/search\?q=/);assert.equal($('viewerExternal').textContent,'구글 이미지');
 await settle();assert.equal($('imageGrid').hidden,false);assert.equal($('imageGrid').children.length,2);
 $('openImages').fire('click');assert.equal($('viewer').hidden,true,'pressing the same button again closes it');
 restStatus=404;restItems=[];$('openImages').fire('click');await settle();   // 캐시되어 있어 다시 받지 않는다
 assert.equal($('imageGrid').children.length,2);
 $('viewerClose').fire('click');assert.equal($('viewer').hidden,true);assert.equal(focused,$('openImages'));
-// 8) Esc: 정보창과 보기 창이 함께 닫히고, [저장]을 누르지 않은 메모는 남지 않는다
-$('openWiki').fire('click');assert.equal($('viewer').hidden,false);
+// 8) Esc: 정보창·가족 창·보기 창이 함께 닫히고, 쓰던 메모는 닫을 때 저장된다
+$('openImages').fire('click');assert.equal($('viewer').hidden,false);
 $('memoText').value='닫기 직전 메모';$('memoText').fire('input');
 press('Escape');
-assert.equal($('resultActions').hidden,true);assert.equal($('viewer').hidden,true);assert.equal($('wikiFrame').hidden,true);
-assert.equal(getInterest(here()).memo,'첫 메모');
+assert.equal($('resultActions').hidden,true);assert.equal($('familyPanel').hidden,true);assert.equal($('viewer').hidden,true);
+assert.equal(getInterest(here()).memo,'닫기 직전 메모');
 // 9) 다시 열면 저장한 하트·메모가 그대로 보인다
-results.openStory();assert.equal($('memoText').value,'첫 메모');assert.equal($('heart').attrs['aria-pressed'],'true');
-// 10) 외계인을 떠나면 정보창도 보기 창도 닫힌다. 저장한 메모만 남는다
-$('openImages').fire('click');$('memoText').value='떠나기 전 메모';$('memoText').fire('input');$('memoSave').fire('click');
+results.openStory();assert.equal($('memoText').value,'닫기 직전 메모');assert.equal($('heart').attrs['aria-pressed'],'true');
+// 10) 외계인을 떠나면 정보창도 보기 창도 닫히고, 쓰던 메모는 저장된다
+$('openImages').fire('click');$('memoText').value='떠나기 전 메모';$('memoText').fire('input');
 jumpTo(b);arrive();
 assert.equal($('resultActions').hidden,true);assert.equal($('viewer').hidden,true);
 jumpTo(a);
@@ -162,6 +175,6 @@ hideResults();assert.equal($('resultActions').hidden,true);arrive();assert.equal
 // 12) 메모 저장 실패는 짧게 알린다
 results.openStory();arrive();
 globalThis.localStorage={getItem:()=>null,setItem(){throw new Error('quota');}};
-$('memoText').value='저장 안 됨';$('memoText').fire('input');$('memoSave').fire('click');
+$('memoText').value='저장 안 됨';$('memoText').fire('input');await settle();
 assert.match($('memoStatus').textContent,/메모를 저장하지 못했다/);
-console.log('PASS: image filter and fetch, auto-open only on arrival, first contact once, closed window stays closed until clicked, reroll avoids shown family, hover-line cards, heart/memo save button and failure notice, one overlay at a time, Esc/leave/new journey close overlay.');
+console.log('PASS: image filter and fetch, auto-open only on arrival, first contact once, closed window stays closed until clicked, reroll avoids shown family, hover-line cards, heart/memo autosave and failure notice, first sentence + lead image, separate family panel with a concrete rule, wiki article inside the info window, small more-images button, one overlay at a time, Esc/leave/new journey close overlay.');

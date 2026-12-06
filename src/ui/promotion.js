@@ -1,4 +1,4 @@
-// 계급이 오를 때의 축하: 위쪽 가운데 배너(계급 헬멧 + 새 계급) · 짧은 효과음 · 따라오는 작은 외계인의 말풍선.
+// 계급이 오를 때의 축하: 위쪽 가운데 배너(계급 헬멧 + 새 계급). 행성의 지배자만 화면 가운데 팝업(배경 어둡게, X로 닫기) · 짧은 효과음 · 따라오는 작은 외계인의 말풍선.
 // 예전엔 튜토리얼과 같은 무전 창에 문장만 떠서 승진했다는 걸 알아차리기 어려웠다 (피드백 11/30-7).
 import {state} from '../core/state.js';
 import {project,PX} from '../world/renderer.js';
@@ -29,19 +29,35 @@ export function fanfare() {
 
 export function createPromotion() {
   const banner=document.createElement('section');banner.className='d-promo';banner.hidden=true;
-  banner.setAttribute('role','status');banner.setAttribute('aria-live','assertive');
-  banner.innerHTML=`<canvas width="64" height="80" aria-hidden="true"></canvas><div><small>승진!</small><strong></strong><p></p><em></em></div>`;
+  banner.setAttribute('aria-label','승진');
+  banner.innerHTML=`<canvas width="64" height="80" aria-hidden="true"></canvas><div><small>승진!</small><strong></strong><p></p><em></em></div>`
+    +`<button type="button" class="d-promo-close x-close" aria-label="승진 창 닫기" hidden>×</button>`;
+  // 최고 계급(행성의 지배자)일 때만: 화면 가운데 + 뒤 배경 어둡게(튜토리얼처럼), X로 닫을 때까지 떠 있다.
+  // 다른 승진은 예전처럼 위쪽에 잠깐 떴다가 저절로 사라진다 (X 없음). 상자 모양은 같다
+  const shade=document.createElement('div');shade.className='d-promo-shade';shade.hidden=true;
+  const closeButton=banner.querySelector('.d-promo-close');
   const bubble=document.createElement('div');bubble.className='d-cheer';bubble.hidden=true;bubble.setAttribute('aria-hidden','true');
-  document.body.append(banner,bubble);
+  document.body.append(shade,banner,bubble);
   let bannerTimer=0,bubbleTimer=0,count=0;
-  // rank: RANKS 항목, index: 계급 번호, extra: [다음 계급 안내, 행성 열림 안내]
-  function celebrate(rank,index,extra=[]) {
+  function close() {
+    clearTimeout(bannerTimer);banner.hidden=true;shade.hidden=true;
+  }
+  closeButton.addEventListener('click',close);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!shade.hidden)close();});
+  // rank: RANKS 항목, index: 계급 번호, extra: [다음 계급 안내, 행성 열림 안내], final: 맨 위 계급
+  function celebrate(rank,index,extra=[],{final=false}={}) {
     drawBadge(banner.querySelector('canvas'),index);
     banner.querySelector('strong').textContent=rank.name;
     banner.querySelector('p').textContent=rank.line||'';banner.querySelector('p').hidden=!rank.line;
     banner.querySelector('em').innerHTML=extra.filter(Boolean).map(esc).join('<br>');
+    banner.classList.toggle('final',final);closeButton.hidden=!final;shade.hidden=!final;
+    banner.setAttribute('role',final?'dialog':'status');
+    if(final){banner.setAttribute('aria-modal','true');banner.removeAttribute('aria-live');}
+    else{banner.removeAttribute('aria-modal');banner.setAttribute('aria-live','assertive');}
     banner.hidden=false;banner.classList.remove('show');void banner.offsetWidth;banner.classList.add('show');
-    clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>{banner.hidden=true;},extra.length>1?5200:4200);
+    clearTimeout(bannerTimer);
+    if(final)closeButton.focus({preventScroll:true});
+    else bannerTimer=setTimeout(close,extra.length>1?5200:4200);
     bubble.textContent=cheerLine(rank.name,count++);bubble.hidden=false;
     clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>{bubble.hidden=true;},4200);
     fanfare();tick();
@@ -53,5 +69,5 @@ export function createPromotion() {
     bubble.style.visibility=p?'visible':'hidden';
     if(p){bubble.style.left=p.x*PX+'px';bubble.style.top=p.y*PX+'px';}
   }
-  return {celebrate,tick,isShowing:()=>!banner.hidden};
+  return {celebrate,tick,close,isShowing:()=>!banner.hidden};
 }

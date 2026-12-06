@@ -1,44 +1,58 @@
 /* 외계인 정보창과 그 옆 보기 창. 정보창의 자리·크기는 results.css의 #resultActions를 따른다. */
-.result-head {display:flex;align-items:flex-start;gap:6px;}
-.result-head #resultTitle {flex:1;}
-#closeStory {padding:2px 8px;}
+.result-head {display:flex;align-items:center;gap:4px;margin-bottom:7px;}
+#resultActions.open .result-head {cursor:grab;touch-action:none;user-select:none;}   /* 제목 줄을 잡고 정보창을 옮긴다 */
+#resultActions.open.dragging .result-head {cursor:grabbing;}
+#resultActions.open .result-head button {cursor:pointer;}
+@media(max-width:600px){#resultActions.open .result-head {cursor:auto;touch-action:auto;}}
+.result-head #resultTitle {flex:0 1 auto;min-width:0;margin-bottom:0;}   /* 하트가 단어 이름 바로 오른쪽에 붙는다 */
+.result-head #closeStory {margin-left:auto;}   /* X만 오른쪽 끝 */
+/* #closeStory: .x-close (base.css) */
 
 #resultActions.open {transform:translate(-50%,0);max-height:calc(100vh - 60px);overflow:auto;overscroll-behavior:contain;}
 #story {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
 #story:focus {outline:none;}
-/* 요약은 세 줄까지, 넘치면 말줄임 */
+/* 대표 이미지 하나 + 문서 첫 문장(네 줄까지, 넘치면 말줄임) */
+#storyImage {display:block;width:100%;height:140px;object-fit:contain;background:#0b0b10;border:2px solid var(--dim);}
+#storyImage[hidden] {display:none;}
+/* 이미지 더보기: 대표 이미지 바로 아래 왼쪽에 작게 */
+.story-picture {display:grid;gap:4px;}
+#openImages {justify-self:start;min-height:0;padding:2px 10px;font-size:12px;line-height:1.5;border-color:var(--ui);color:var(--ui);background:none;}
+#openImages:hover,#openImages[aria-expanded="true"] {background:var(--ui);color:var(--bg);}
 #storySummary {font-family:'Galmuri11',monospace;font-size:12px;line-height:1.6;display:-webkit-box;
-  -webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;}
-#openWiki {background:var(--ui);color:var(--bg);}
-#openWiki:hover {background:var(--fg);border-color:var(--fg);}
-#openImages[aria-expanded="true"],#openWiki[aria-expanded="true"] {border-color:var(--fg);}
+  -webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;}
 
-/* 관심 표시(하트)와 항상 보이는 메모 칸 */
-.interest {display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:start;}
-#heart {width:44px;height:44px;padding:5px 0 0;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;}   /* 하트 글꼴이 2.5px 위로 그려져서 그만큼 내린다 */
-#heart[aria-pressed="true"] {color:#ffafbb;border-color:#ffafbb;}
+/* 관심 표시(하트)는 단어 이름 바로 오른쪽, 테두리 없이 (12/05 정보창 수정 22) */
+#heart {flex:none;width:28px;height:28px;padding:3px 0 0;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;
+  background:none;border:0;color:#ffafbb;}   /* 하트 글꼴이 위로 그려져서 조금 내린다 */
+#heart:hover {color:#ffd2d8;background:none;}   /* 하트는 빈 하트·채운 하트 모두 분홍 */
+#heart[aria-pressed="true"] {color:#ffafbb;}
+/* 메모 칸: 자동 저장 (12/05 정보창 수정 24) */
 .memo-box {display:grid;gap:2px;}
 /* 메모 제목은 칸 안 보기 글자(placeholder)로. label은 화면 읽기 프로그램용으로만 남긴다 */
 .sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 #memoText {display:block;width:100%;min-height:44px;resize:vertical;font:inherit;font-size:12px;line-height:1.5;color:var(--fg);
   background:var(--bg);border:2px solid var(--dim);padding:6px;}
 #memoText:focus {border-color:var(--ui);}
-#memoCount {font-size:11px;color:#9aa7ae;}
-.memo-foot {display:flex;align-items:center;justify-content:space-between;gap:8px;}
-#memoSave {font-size:12px;padding:2px 12px;border-color:var(--ui);color:var(--ui);}
-#memoSave:not(:disabled) {background:var(--ui);color:var(--bg);}
-#memoSave:disabled {border-color:var(--dim);color:var(--dim);cursor:default;background:transparent;}
+#memoCount {justify-self:end;font-size:11px;color:#9aa7ae;}
 #memoStatus {font-size:12px;line-height:1.5;color:#ffafbb;}
-#memoStatus.ok {color:var(--ui);}
 #memoStatus:empty {display:none;}
 
 .story-source {font-family:'Galmuri11',monospace;font-size:11px;color:#9aa7ae;}
 #storyReaction:empty {display:none;}
+/* 이동 조작(가족 고르기) 창: 정보창과 따로, 정보창 바로 오른쪽 (12/05). 자리는 results.js placeBeside */
+#familyPanel {position:fixed;z-index:2;width:280px;max-width:calc(100vw - 16px);max-height:calc(100vh - 60px);overflow:auto;overscroll-behavior:contain;
+  padding:7px;background:var(--bg);border:2px solid var(--ui);display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
+#familyPanel[hidden] {display:none;}
 .family-head {display:flex;align-items:center;justify-content:space-between;gap:6px;}
-#story h3 {min-width:0;font:inherit;color:var(--bg);background:var(--ui);padding:1px 5px;overflow-wrap:anywhere;}
+#familyPanel h3 {min-width:0;font:inherit;color:var(--ui);background:var(--bg);padding:1px 5px;overflow-wrap:anywhere;}
+/* 가족 창 배경은 UI 파란색 (12/05 사용자 요청). 그 위 글자·↻는 어두운 색으로 */
+#familyPanel {background:var(--ui);color:var(--bg);}
+#familyPanel #familyReroll {color:var(--bg);border:0;background:none;font-size:18px;}   /* 테두리 칸 없이 ↻만 */
+#familyPanel #familyReroll:hover {color:var(--fg);background:none;}   /* 호버하면 베이지(--fg) */
 #familyReroll {flex:none;width:32px;height:32px;padding:0;line-height:1;}
 #familyReroll:disabled {opacity:.4;}
-#familyRule,#familyGuide {font-family:'Galmuri11',monospace;font-size:12px;line-height:1.5;color:#9aa7ae;}
+#familyRule,#familyGuide {font-family:'Galmuri11',monospace;font-size:12px;line-height:1.5;color:var(--bg);}
+#familyRule {white-space:pre-line;}   /* 설명 두 문장을 줄바꿈해서 */
 #familyGuide:empty {display:none;}
 #familyBoxes {list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:0 3px 3px 0;}
 /* 가족 선택지: 링크·일반 버튼(하늘색 테두리)과 달리 주황 테두리와 픽셀 그림자가 있는 카드 */
@@ -55,14 +69,16 @@
 #familyBoxes .family-card:hover small,#familyBoxes .family-card:focus-visible small {display:block;}
 #storyRetry {width:100%;}
 
-/* 보기 창: 화면 오른쪽에 뜨는 위키백과 원문 / 이미지 격자. 크기는 예전 '창 안에서 보기'와 같다 */
+/* 이미지 창(이미지 더보기): 정보창 바로 왼쪽. 자리는 results.js placeViewer */
 #viewer {position:fixed;z-index:3;top:52px;right:8px;width:340px;max-width:calc(100vw - 16px);padding:7px;background:var(--bg);
   border:2px solid var(--ui);display:grid;gap:6px;}
 .viewer-head {display:flex;align-items:center;gap:6px;}
 .viewer-head strong {flex:1;color:var(--node);}
-#viewerClose {padding:2px 8px;}
-#wikiFrame {display:block;width:100%;height:320px;border:2px solid var(--dim);background:#fff;}
-#imageGrid {list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;align-content:start;height:320px;overflow:auto;
+/* #viewerClose: .x-close (base.css) */
+/* 위키백과 원문: 정보창 안, 첫 문장 아래 (12/05 정보창 수정) */
+#wikiFrame {display:block;width:100%;height:260px;border:2px solid var(--dim);background:#fff;}
+/* 이미지 두 줄까지 보이고 나머지는 스크롤 (12/05 사용자 요청). 창 너비 340px → 칸 약 75px × 2줄 + 간격·여백·테두리 */
+#imageGrid {list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;align-content:start;height:166px;overflow:auto;
   overscroll-behavior:contain;border:2px solid var(--dim);padding:4px;}
 #imageGrid img {display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#000;}
 #viewerNote {font-family:'Galmuri11',monospace;font-size:12px;line-height:1.5;color:#9aa7ae;}
@@ -70,9 +86,13 @@
 
 /* 좁은 화면: 지구 옆 빈 곳이 좁아서 펼친 정보창은 아래에서 올라오는 판으로 띄운다. 보기 창은 위쪽에 겹쳐 뜬다 */
 @media(max-width:600px){
-  #resultActions.open {left:0;right:0;bottom:0;top:auto;width:auto;max-width:none;max-height:62vh;transform:none;z-index:3;
-    border-width:2px 0 0;}
+  /* 정보창은 위(상단 막대 아래), 가족 고르기는 아래에 붙는 판 */
+  #resultActions.open {left:0;right:0;top:var(--top-h,56px);bottom:auto;width:auto;max-width:none;max-height:38vh;transform:none;z-index:3;
+    border-width:0 0 2px;}
+  #familyPanel {left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-width:none;max-height:40vh;z-index:3;border-width:2px 0 0;}
+  #storyImage {height:110px;}
   #viewer {left:8px;right:8px;width:auto;z-index:4;}
-  #wikiFrame,#imageGrid {height:260px;}
+  #imageGrid {height:260px;}
+  #wikiFrame {height:200px;}
   #viewer:not([hidden]) ~ #resultActions.open {max-height:max(160px,calc(100vh - 440px));}
 }

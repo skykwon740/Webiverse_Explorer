@@ -13,7 +13,7 @@ data.set('webglobe3',JSON.stringify({c:'0'.repeat(CELL_COUNT),n:[],r:[],t:[],h:-
 assert.equal(load(),true);
 
 // 1) 위키백과에 없는 단어: 팀이 정한 문구가 그대로 나가고, 튜토리얼 1/4가 그것을 '없음'으로 알아본다
-const TEAM='그 이름의 외계인을 찾지 못했다. 다른 관심사를 입력하라.';
+const TEAM='그 이름의 행성을 찾지 못했다. 다른 관심사를 입력하라.';
 assert.equal(NOT_FOUND_MESSAGE,TEAM);
 const messages=[];
 const journey=createJourney({wiki:{search:async()=>undefined,describe:async()=>''},
@@ -22,6 +22,7 @@ await journey.run('없는문서','ko');
 assert.deepEqual(messages,[TEAM],'journey reports the team phrase when Wikipedia has no such document');
 assert.equal(inputRetryLine(messages[0]),TEAM,'tutorial reads it as "no such alien"');
 assert.equal(inputRetryLine(''),TEAM);
+assert.equal(inputRetryLine(messages[0],'없는외계인'),'없는외계인 외계인을 찾지 못했다. 다른 관심사를 입력해야 한다.','튜토리얼은 입력한 단어를 넣어 말한다 (12/05)');
 assert.match(inputRetryLine('탐험 경로를 불러오지 못했다. 연결을 확인하고 다시 출발하라.'),/통신 장애/,'network failure keeps its own branch');
 
 // 2) 승인된 삭제 목록: 화면에 나오는 코드에 남아 있지 않다
@@ -54,9 +55,12 @@ assert.equal(Object.entries(source).some(([f,s])=>f!=='src/ui/briefing.js'&&/fro
 
 // 5) 튜토리얼 대사: 자동 열림·조작·가족 안내가 있고, 떠돌이 대사·'이야기 듣기'는 없다
 const tutorial=source['src/ui/tutorial.js'];
-assert.ok(tutorial.includes('도착하면 정보창이 뜬다. 닫은 뒤에는 외계인을 클릭하면 다시 뜬다.'));
-assert.ok(tutorial.includes('휠을 굴리면 확대하거나 축소할 수 있다'));
-assert.ok(tutorial.includes('아래 단어 중 하나를 눌러 가족을 만나러 가라')&&tutorial.includes('↻'));
+assert.ok(tutorial.includes('도착하면 정보창이 뜬다.'));
+// 2026-12-05 뺀 대사: 정보창 닫았다 열기, 하트·메모, 가족 찾는 중, 게이지에 마우스 올리기, 남은 점수, 같은 외계인 한 번
+assert.equal(/정보창을 닫았다가|메모를 남기면|가족의 위치를 찾는 중|게이지에 마우스를 올려|점 남았다|한 번만 센다|8칸/.test(tutorial.replace(/\/\/.*$/gm,'')),false);
+assert.ok(tutorial.includes('먼 외계인을 찾아갈수록 승급 점수를 추가로 얻는다. (10km마다 +1점)'),'승급 가산점 안내 (문구 12/05 Esther)');
+assert.ok(tutorial.includes('드래그해서 행성을 돌려 보자.')&&tutorial.includes('휠을 굴려 확대하거나 축소해 보자.'));
+assert.ok(tutorial.includes('만나고 싶은 가족을 눌러라.')&&tutorial.includes('↻'));
 assert.ok(tutorial.includes('state.walkPath.length===0'),'waits for the walk to end at the new alien');
 assert.equal(/이야기 듣기|이야기를 들은|떠돌이/.test(tutorial.replace(/\/\/.*$/gm,'')),false);
 console.log('PASS: team not-found phrase and tutorial recognition, approved removals absent and kept texts present, tutorial starts without briefing, tutorial lines cover auto-open, controls and family reroll.');

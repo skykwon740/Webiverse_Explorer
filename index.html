@@ -21,9 +21,8 @@
 <aside id="viewer" aria-label="보기 창" hidden>
   <div class="viewer-head">
     <strong id="viewerTitle"></strong>
-    <button id="viewerClose" type="button" aria-label="창 닫기">닫기</button>
+    <button id="viewerClose" class="x-close" type="button" aria-label="창 닫기">×</button>
   </div>
-  <iframe id="wikiFrame" title="위키백과 문서" referrerpolicy="no-referrer" hidden></iframe>
   <ul id="imageGrid" aria-label="위키백과 이미지" hidden></ul>
   <p id="viewerNote" role="status" hidden></p>
   <a id="viewerExternal" class="btn" target="_blank" rel="noopener noreferrer"></a>
@@ -31,36 +30,40 @@
 <div id="resultActions" role="group" aria-label="도착한 외계인" hidden>
   <div class="result-head">
     <strong id="resultTitle"></strong>
-    <button id="closeStory" type="button" aria-label="정보창 닫기">닫기</button>
+    <button id="heart" type="button" aria-label="관심 표시" aria-pressed="false">♡</button>
+    <button id="closeStory" class="x-close" type="button" aria-label="정보창 닫기">×</button>
   </div>
   <section id="story" aria-labelledby="resultTitle" tabindex="-1" hidden>
     <p id="storySummary" aria-live="polite"></p>
-    <div class="result-links">
-      <button id="openWiki" type="button" class="btn go" aria-expanded="false" aria-controls="viewer">위키백과 원문</button>
-      <button id="openImages" type="button" class="btn" aria-expanded="false" aria-controls="viewer">이미지</button>
+    <div class="story-picture">
+      <img id="storyImage" alt="" referrerpolicy="no-referrer" decoding="async" hidden>
+      <button id="openImages" type="button" aria-expanded="false" aria-controls="viewer">이미지 더보기</button>
     </div>
-    <div class="interest">
-      <button id="heart" type="button" aria-label="관심 표시" aria-pressed="false">♡</button>
-      <div class="memo-box">
-        <label for="memoText" class="sr-only">메모</label>
-        <textarea id="memoText" maxlength="500" rows="3" placeholder="메모를 쓰고 [저장]을 눌러라" aria-describedby="memoCount"></textarea>
-        <div class="memo-foot"><span id="memoCount">0/500</span><button id="memoSave" type="button" disabled>저장</button></div>
-      </div>
+    <!-- 위키백과 원문은 정보창 안, 첫 문장 아래에 늘 열려 있다 -->
+    <iframe id="wikiFrame" title="위키백과 문서" referrerpolicy="no-referrer"></iframe>
+    <div class="memo-box">
+      <label for="memoText" class="sr-only">메모 · 자동 저장</label>
+      <textarea id="memoText" maxlength="500" rows="3" placeholder="메모 · 자동 저장" aria-describedby="memoCount"></textarea>
+      <span id="memoCount">0/500</span>
     </div>
     <p id="memoStatus" role="status"></p>
     <p class="story-source">출처: 위키백과 (CC BY-SA 4.0)</p>
     <div id="storyReaction" data-slot="reaction"></div>
-    <div class="family-head">
-      <h3 id="familyTitle"></h3>
-      <button id="familyReroll" type="button" aria-label="가족 다시 뽑기">↻</button>
-    </div>
-    <p id="familyRule">문서에 연결된 단어들이 가족으로 나타난다. 만나고 싶은 가족을 선택하라.</p>
-    <p id="familyGuide" aria-live="polite"></p>
-    <ul id="familyBoxes" aria-labelledby="familyTitle"></ul>
     <button id="storyRetry" type="button" hidden>다시 불러오기</button>
   </section>
 </div>
+<!-- 이동 조작(가족 고르기)은 정보창과 따로, 캐릭터 왼쪽에 -->
+<section id="familyPanel" aria-labelledby="familyTitle" hidden>
+  <div class="family-head">
+    <h3 id="familyTitle"></h3>
+    <button id="familyReroll" type="button" aria-label="가족 다시 뽑기">↻</button>
+  </div>
+  <p id="familyRule"></p>
+  <p id="familyGuide" aria-live="polite"></p>
+  <ul id="familyBoxes" aria-labelledby="familyTitle"></ul>
+</section>
 <div id="top">
+  <div id="area"><span id="areaLabel">밝힌 칸 수</span><b id="areaNum">0/2,562 (0%)</b><div id="areaBar"><i></i></div></div>
   <div id="found"><span id="foundLabel">만난 외계인</span><b id="foundNum"></b><div id="meter"></div><small id="foundRank"></small></div>
 </div>
 <button id="follow" type="button" hidden>우주인 위치 보기</button>

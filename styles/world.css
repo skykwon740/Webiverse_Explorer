@@ -5,7 +5,22 @@
   .lb { position:absolute; transform:translate(-50%,-100%); white-space:nowrap; padding:1px 3px;
     background:var(--bg); color:var(--node); font-family:'Galmuri11',monospace; font-size:12px; }
   .lb.in { color:var(--ui); }
+  /* 머리와 이름표 사이에 나란히 뜨는 하트·메모 말풍선 (외계인 머리 → 표시 → 이름표). 이름표는 results.js가 그만큼 올린다 */
+  .lb-marks { position:absolute; left:50%; top:calc(100% + 2px); transform:translateX(-50%); display:flex; gap:3px; align-items:flex-end; }
+  .lb-marks img { display:block; image-rendering:pixelated; }
+  /* 말풍선은 아래 꼬리(2칸)만큼 내려서 몸통이 하트와 같은 높이에 오게 */
+  .lb-marks img.mark-memo { margin-bottom:-4px; }
+  .lb-marks.solo { top:auto; transform:translate(-50%,-100%); }
   .lb.old { color:var(--dim); }
 .lb.destination {color:var(--ui);border:1px solid var(--ui);}
 /* 캐릭터가 시야 밖일 때만, 오른쪽 패널을 뺀 월드 영역의 아래 가운데에 뜬다 */
 #follow {position:fixed;bottom:16px;left:calc((100vw - min(max(240px, 26vw), 50vw)) / 2);transform:translateX(-50%);z-index:2;white-space:nowrap;}
+
+/* 도착하면 캐릭터 머리 위에 '+N칸'이 떠올랐다 사라진다 (2026-12-05) */
+.float-text {position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap;
+  font-family:'Galmuri11',monospace;font-size:16px;line-height:1;color:var(--ui);
+  text-shadow:2px 0 var(--bg),-2px 0 var(--bg),0 2px var(--bg),0 -2px var(--bg);animation:float-up 1.6s steps(16) forwards;}
+/* 승급 가산점: '+N칸' 위에 주황색으로 */
+.float-text.bonus {color:var(--node);}
+@keyframes float-up {0% {opacity:0;translate:0 6px;} 15% {opacity:1;translate:0 0;} 70% {opacity:1;} 100% {opacity:0;translate:0 -36px;}}
+@media (prefers-reduced-motion: reduce) {.float-text {animation:float-fade 1.6s forwards;} @keyframes float-fade {0%,70% {opacity:1;} 100% {opacity:0;}}}
