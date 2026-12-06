@@ -5,8 +5,8 @@ async function api(lang, p) {
   if (d.error) throw new Error(d.error.info || '위키백과 요청이 거절되었습니다.');
   return d;
 }
-// 본문 검색은 글자 조각이 들어 있는 아무 문서나 돌려준다(없는 단어 '웹프개탐험' → '미국').
-// 제목이 입력과 맞닿는 문서만 받고, 없으면 입력 속 단어 이름의 문서가 있는지 본다.
+// 검색 제목이 입력과 정확히 같으면 우선하고, 아니면 위키백과 검색 순위의 첫 결과를 쓴다.
+// 결과가 없으면 입력 속 단어 이름의 문서가 있는지 본다.
 // 둘 다 없으면 '위키백과에 없는 단어'다 (팀 결정: 이 이름의 외계인이 없다는 안내).
 async function search(lang, q) {
   const d = await api(lang, { action: 'query', list: 'search', srsearch: q, srlimit: 5, srnamespace: 0 });
@@ -22,17 +22,13 @@ async function search(lang, q) {
   return undefined;
 }
 const clean = s => (s || '').replace(/\s*[(（][^)）]*[)）]/g, '').replace(/\s+/g, ' ').trim();
-const squash = s => clean(s).toLowerCase().replace(/\s+/g, '');
 const wordsOf = q => [...new Set(clean(q).split(' ').filter(w => w.length >= 2))];
-// 괄호·띄어쓰기·대소문자를 빼고, 제목이 입력과 같거나 한쪽이 다른 쪽을 품거나, 입력 속 단어(2자 이상)를 품는 첫 문서
+const exactTitleKey = s => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+// 정확히 일치하는 제목을 먼저 고르고, 없으면 위키백과가 가장 관련 있다고 정렬한 첫 결과를 쓴다.
 function matchTitle(q, titles) {
-  const want = squash(q);
+  const want = exactTitleKey(q);
   if (!want) return undefined;
-  const words = wordsOf(q).map(squash);
-  return titles.find(t => {
-    const got = squash(t);
-    return got && (got === want || want.includes(got) || got.includes(want) || words.some(w => got.includes(w)));
-  });
+  return titles.find(t => exactTitleKey(t) === want) ?? titles[0];
 }
 const firstLine = (text, max) => {
   const line = (text.match(/^.*?(다\.|\.\s)/) || [text])[0].trim();
