@@ -38,7 +38,7 @@ export function createWanderer({canAppear,onMeet,onFollow,demo=false}) {
   const canvas=root.querySelector('canvas'),call=root.querySelector('.d-wcall');
   // 떠돌이도 그 행성 외계인 색을 따른다
   const hue=currentPlanet()?.alien?.hue||0;if(hue)canvas.style.setProperty('--w-hue',hue+'deg');
-  const range=demo?[8e3,15e3]:[45e3,100e3],stay=demo?20e3:16e3;
+  const range=demo?[8e3,15e3]:[30e3,60e3],stay=demo?20e3:16e3;
 
   let at=null,drift=null,word=null,lang='ko',timer=0,leaveTimer=0,frame=0;
   const later=()=>range[0]+Math.random()*(range[1]-range[0]);
