@@ -21,7 +21,7 @@ const LOCK=['..xxxx..','.x....x.','.x....x.','xxxxxxxx','xxxooxxx','xxxooxxx','x
 // light: 빛이 오는 쪽. 행성계에서는 가운데 해 쪽이 밝다 (시안)
 const grounds=new Map();
 const groundFor=planet=>{if(!grounds.has(planet.id))grounds.set(planet.id,planetGround(planet,cellVec,CELL_COUNT));return grounds.get(planet.id);};
-export const haloOf=planet=>{const [r,g,b]=groundFor(planet).atmo;return `rgba(${r},${g},${b},.55)`;};
+export const haloOf=planet=>{const [r,g,b]=groundFor(planet).atmo;return `rgba(${r},${g},${b},.3)`;};
 export function drawPlanet(canvas,planet,{paint=new Map(),here=-1}={},locked=false,spin=0,light=LIGHT) {
   const g=canvas.getContext('2d'),image=g.createImageData(SIZE,SIZE),px=image.data;
   const [lat,lon0]=here>=0?ll(cellVec(here)):[20,-30],lon=lon0+spin;

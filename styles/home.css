@@ -44,7 +44,7 @@
 .home-slot {position:absolute;left:0;top:0;width:132px;margin:-52px 0 0 -66px;transform-origin:66px 52px;will-change:transform;}
 .home-slot:hover,.home-slot:focus-within {z-index:200 !important;}
 .home-slot .home-planet {width:132px;padding:4px 4px 8px;gap:4px;}
-.home-slot .home-planet canvas {width:96px;height:96px;filter:brightness(calc(var(--light,1)*1.35)) saturate(1.45) drop-shadow(0 0 9px var(--halo,#6fdcff66));transition:transform .26s cubic-bezier(.34,1.56,.64,1);}
+.home-slot .home-planet canvas {width:96px;height:96px;filter:brightness(calc(var(--light,1)*1.35)) saturate(1.45) drop-shadow(0 0 4px var(--halo,#6fdcff33));transition:transform .26s cubic-bezier(.34,1.56,.64,1);}
 /* 시안: 고르면 행성이 통 튀며 커진다 */
 .home-slot .home-planet:hover canvas,.home-slot .home-planet:focus-visible canvas {transform:scale(1.14);}
 .home-slot .home-plus {width:96px;height:96px;font-size:36px;}
@@ -129,7 +129,7 @@
 .home-flat .home-fx,.home-flat .home-sun-glow,.home-flat .home-sparks {display:none;}
 /* 아스트로봇 은하 지도 참고 (2026-12-07): 궤도는 빛 번지는 이어진 선(.home-fx 에 그림), 고른 행성 둘레 반짝이 층 */
 .home-orbit {border-color:transparent;}
-.home-fx {filter:drop-shadow(0 0 3px #ff7fd8cc);}
+.home-fx {filter:drop-shadow(0 0 2px #ff7fd866);}
 .home-sparks {position:absolute;inset:0 auto auto 0;z-index:300;image-rendering:pixelated;pointer-events:none;cursor:default;}
 /* 시안 B안: 우주선·워프를 그리는 화면 전체 층 (home-ship.js). 누르는 것은 막지 않는다 */
 .home-top {position:fixed;inset:0;width:100%;height:100%;z-index:3;image-rendering:pixelated;pointer-events:none;cursor:default;}
