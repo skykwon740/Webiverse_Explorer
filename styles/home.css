@@ -118,3 +118,7 @@
   width:12px;height:12px;background:var(--bg);border:2px solid var(--ui);transform:rotate(45deg);}
 #home .d-radio.d-anchored.below::after {top:-8px;border-right:0;border-bottom:0;}
 #home .d-radio.d-anchored.above::after {bottom:-8px;border-left:0;border-top:0;}
+
+/* 우주선·워프를 그리는 화면 전체 층 (home-ship.js, 픽셀 시안 2026-12-07). 누르는 것은 막지 않는다 */
+.home-top {position:fixed;inset:0;width:100%;height:100%;z-index:3;image-rendering:pixelated;pointer-events:none;cursor:default;}
+.home-flat .home-top {display:none;}
