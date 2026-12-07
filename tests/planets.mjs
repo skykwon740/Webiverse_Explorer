@@ -116,4 +116,8 @@ data.set('webglobe3@3','{broken');assert.equal(readPlanetMap(storage,3).here,-1)
 // 초기화(다시 시작하기) 뒤에는 페이지를 떠날 때의 이동 저장이 지운 지구본을 되살리지 않는다
 data.clear();stopSaving();flushMovementSave();
 assert.equal(save(),false);assert.equal(data.size,0,'Nothing is written back after a reset');
+// 다른 창에서 초기화하면 열어 둔 행성이 저장에서 사라진다. 그 창도 저장을 멈추고 행성계로 돌아가야 한다
+// (그대로 두면 다음 그리기에서 멈춰 걷기가 안 되고 지운 지구본을 다시 저장한다: 사용자 신고 2026-12-07)
+assert.equal(currentPlanet(),null,'The open planet is gone after a reset in another window');
+assert.match(app,/addEventListener\('storage',\(\)=>\{if\(!currentPlanet\(\)\)\{stopSaving\(\);location\.assign\(planetUrl\(null\)\);\}\}\)/,'A planet page follows a reset made in another window');
 console.log('PASS: no preset planets, a planet per new word (named, numbered, own look), old planet-1 save not adopted, per-planet progress/interests/globe saves, one tutorial flag, rank score = aliens + expedition points, home planet pattern read-only, no save after reset.');

@@ -35,18 +35,20 @@
 /* 공전하는 행성계 (사용자 요청 2026-12-01). .home-space 는 원래 크기로 그리고 화면에 맞게 scale 한다 */
 .home-system {position:relative;flex:none;}
 .home-space {position:absolute;left:0;top:0;transform-origin:0 0;}
-.home-orbit {position:absolute;border:2px dashed var(--dim);border-radius:50%;pointer-events:none;}
+.home-orbit {position:absolute;border:2px dotted #2f3d5c;border-radius:50%;pointer-events:none;}
 /* 가운데 별(해): 픽셀 원 + 빛. z-index 50 = 궤도 뒤쪽 행성(0~49)과 앞쪽 행성(51~100) 사이 */
 .home-sun {position:absolute;left:50%;top:50%;z-index:50;width:144px;height:144px;margin:-72px 0 0 -72px;
   image-rendering:pixelated;filter:drop-shadow(0 0 12px #f08a4b88);}
 .home-planets {list-style:none;margin:0;padding:0;position:absolute;inset:0;}
 /* 행성 한 칸: 그림 중심(66,46)이 궤도 위 점에 오도록 */
-.home-slot {position:absolute;left:0;top:0;width:132px;margin:-46px 0 0 -66px;transform-origin:66px 46px;will-change:transform;}
+.home-slot {position:absolute;left:0;top:0;width:132px;margin:-52px 0 0 -66px;transform-origin:66px 52px;will-change:transform;}
 .home-slot:hover,.home-slot:focus-within {z-index:200 !important;}
 .home-slot .home-planet {width:132px;padding:4px 4px 8px;gap:4px;}
-.home-slot .home-planet canvas {width:84px;height:84px;filter:brightness(var(--light,1));}
-.home-slot .home-plus {width:84px;height:84px;font-size:36px;}
-.home-slot .home-meter {width:84px;height:8px;}
+.home-slot .home-planet canvas {width:96px;height:96px;filter:brightness(calc(var(--light,1)*1.35)) saturate(1.45) drop-shadow(0 0 4px var(--halo,#6fdcff33));transition:transform .26s cubic-bezier(.34,1.56,.64,1);}
+/* 시안: 고르면 행성이 통 튀며 커진다 */
+.home-slot .home-planet:hover canvas,.home-slot .home-planet:focus-visible canvas {transform:scale(1.14);}
+.home-slot .home-plus {width:96px;height:96px;font-size:36px;}
+.home-slot .home-meter {width:96px;height:8px;}
 /* 자세한 글(만난 수·잠금 조건)은 멈췄을 때만 */
 .home-slot .home-planet small {display:none;}
 .home-slot .home-planet:hover small,.home-slot .home-planet:focus-visible small {display:block;}
@@ -68,7 +70,7 @@
 /* 밝힌 칸 수 막대: 채운 만큼만 밝은 파랑, 나머지는 어둡게 (탐험 화면 위 막대와 같은 모양). 멈췄을 때만 보인다 (2026-12-05) */
 .home-area {display:block;width:132px;height:8px;background:var(--dim);}
 .home-area i {display:block;height:100%;width:0;background:var(--ui);}
-.home-slot .home-area {display:none;width:84px;}
+.home-slot .home-area {display:none;width:96px;}
 .home-slot .home-planet:hover .home-area,.home-slot .home-planet:focus-visible .home-area {display:block;}
 /* 계급 그래프 | 밝힌 칸 | 만난 외계인 묶음 사이를 살짝 띄운다 */
 .home-planet small.home-gap {margin-top:10px;}
@@ -118,3 +120,18 @@
   width:12px;height:12px;background:var(--bg);border:2px solid var(--ui);transform:rotate(45deg);}
 #home .d-radio.d-anchored.below::after {top:-8px;border-right:0;border-bottom:0;}
 #home .d-radio.d-anchored.above::after {bottom:-8px;border-left:0;border-top:0;}
+
+/* 고화질 픽셀 시안 (2026-12-07): 해 뒤 빛무리 · 궤도 빛점 층 */
+.home-fx {position:absolute;left:0;top:0;inset:auto auto auto 0;z-index:0;image-rendering:pixelated;pointer-events:none;cursor:default;}
+.home-sun-glow {position:absolute;left:50%;top:50%;z-index:49;width:440px;height:440px;margin:-220px 0 0 -220px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#ffc46b70 0,#f08a4b38 24%,#f08a4b12 46%,#f08a4b00 68%);mix-blend-mode:screen;animation:home-sun-pulse 4.6s ease-in-out infinite;}
+@keyframes home-sun-pulse {0%,100% {transform:scale(.94);opacity:.82;} 50% {transform:scale(1.06);opacity:1;}}
+.home-flat .home-fx,.home-flat .home-sun-glow,.home-flat .home-sparks {display:none;}
+/* 아스트로봇 은하 지도 참고 (2026-12-07): 궤도는 빛 번지는 이어진 선(.home-fx 에 그림), 고른 행성 둘레 반짝이 층 */
+.home-orbit {border-color:transparent;}
+.home-fx {filter:drop-shadow(0 0 2px #ff7fd866);}
+.home-sparks {position:absolute;inset:0 auto auto 0;z-index:300;image-rendering:pixelated;pointer-events:none;cursor:default;}
+/* 시안 B안: 우주선·워프를 그리는 화면 전체 층 (home-ship.js). 누르는 것은 막지 않는다 */
+.home-top {position:fixed;inset:0;width:100%;height:100%;z-index:3;image-rendering:pixelated;pointer-events:none;cursor:default;}
+.home-flat .home-top {display:none;}
+@media (prefers-reduced-motion: reduce) {.home-sun-glow {animation:none;} .home-slot .home-planet canvas {transition:none;}}
