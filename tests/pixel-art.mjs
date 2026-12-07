@@ -33,4 +33,18 @@ const shine=brightest(paintOf(false));
 assert.ok(shine.best>600,'윤기 점은 거의 흰색');
 assert.ok(shine.x<24&&shine.y<24,'빛이 왼쪽 위에서 오므로 윤기 점도 왼쪽 위');
 assert.ok(brightest(paintOf(true)).best<400,'잠긴 행성에는 윤기 점이 없다');
+
+// 시안 B안: 워프는 정해진 시간이 지나면 꼭 한 번 행성으로 들여보낸다 (들어가기가 막히면 안 된다)
+{
+  const frames=[];let clock=0,entered=0;
+  const ctx=new Proxy({},{get:()=>()=>{},set:()=>true}),el=()=>({getContext:()=>ctx,setAttribute(){},style:{}});
+  Object.assign(globalThis,{document:{createElement:el},innerWidth:800,innerHeight:600,addEventListener(){},requestAnimationFrame:f=>frames.push(f),getComputedStyle:()=>({backgroundColor:'#000'})});
+  Object.defineProperty(globalThis,'performance',{value:{now:()=>clock},configurable:true});
+  const {flyShip,WARP_MS}=await import('../src/ui/home-ship.js');
+  const ship=flyShip({isConnected:true,classList:{contains:()=>false},append(){},addEventListener(){}});
+  const run=t=>{clock=t;frames.splice(0).forEach(f=>f(t));};
+  ship.warp({getBoundingClientRect:()=>({left:0,top:0,width:10,height:10})},()=>entered++);
+  run(100);run(WARP_MS-1);assert.equal(entered,0,'워프가 도는 동안에는 아직 들어가지 않는다');
+  run(WARP_MS+1);run(WARP_MS+60);assert.equal(entered,1,'워프가 끝나면 한 번만 들어간다');
+}
 console.log('pixel-art: ok');

@@ -131,4 +131,7 @@
 .home-orbit {border-color:transparent;}
 .home-fx {filter:drop-shadow(0 0 3px #ff7fd8cc);}
 .home-sparks {position:absolute;inset:0 auto auto 0;z-index:300;image-rendering:pixelated;pointer-events:none;cursor:default;}
+/* 시안 B안: 우주선·워프를 그리는 화면 전체 층 (home-ship.js). 누르는 것은 막지 않는다 */
+.home-top {position:fixed;inset:0;width:100%;height:100%;z-index:3;image-rendering:pixelated;pointer-events:none;cursor:default;}
+.home-flat .home-top {display:none;}
 @media (prefers-reduced-motion: reduce) {.home-sun-glow {animation:none;} .home-slot .home-planet canvas {transition:none;}}

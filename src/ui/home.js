@@ -3,6 +3,7 @@
 import {createSpace,planetGround,bayer,hexRgb,mixRgb} from '../world/art.js';   // 고화질 픽셀 시안(2026-12-07): 탐험 화면과 같은 우주·땅
 import {makeShareUrl,renderQr} from './share.js';   // 공유 링크·QR (주소창·스크립트를 다루므로 ui 층)
 import {startHomeTour} from './home-tour.js';
+import {flyShip} from './home-ship.js';   // 시안 B안: 마우스를 따라 나는 우주선 + 들어갈 때 워프
 import {planetList,metOn,rankScoreOn} from '../core/planets.js';
 import {readPlanetMap} from '../core/planet-map.js';
 import {RANKS,rankOf,gaugeSegments} from '../core/ranks.js';
@@ -133,6 +134,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   const sun=root.querySelector('.home-sun');drawSun(sun);
   const list=root.querySelector('.home-planets'),space=root.querySelector('.home-space'),system=root.querySelector('.home-system'),spinning=[];
   const planets=planetList(storage),slots=[];
+  let ship=null;   // 시안 B안: 움직임 줄이기 설정이면 없다 → 워프 없이 바로 들어간다
   for(const planet of planets) {
     const met=metOn(storage,planet.id),score=rankScoreOn(storage,planet.id),rank=rankOf(score).rank;
     const item=document.createElement('li'),button=document.createElement('button');
@@ -143,7 +145,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
     const tier=RANKS.length-rankOf(score).index;
     const map=readPlanetMap(storage,planet.id);
     button.insertAdjacentHTML('beforeend',`<b>${esc(planet.name)}</b><span class="home-rank"><b class="home-grade">${tier}급</b><span>${esc(rank.name)}</span></span>${meter(met,score,map.paint.size)}`);
-    button.addEventListener('click',()=>onEnter(planet.id));
+    button.addEventListener('click',()=>ship?ship.warp(canvas,()=>onEnter(planet.id)):onEnter(planet.id));
     drawPlanet(canvas,planet,map);canvas.style.setProperty('--halo',haloOf(planet));
     spinning.push({canvas,planet,map,locked:false,speed:5+planet.id%3*1.5});
     item.className='home-slot';item.append(button);list.append(item);slots.push(item);
@@ -267,6 +269,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   // 행성이 제자리에서 돌고(자전) 해 둘레를 돈다(공전). 움직임 줄이기 설정이면 둘 다 멈춘다
   const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(!still&&typeof requestAnimationFrame==='function') {
+    ship=flyShip(root);
     let lastSpin=0,lastSky=0,prev=performance.now();const t0=prev;
     const turn=now=>{
       if(!root.isConnected)return;

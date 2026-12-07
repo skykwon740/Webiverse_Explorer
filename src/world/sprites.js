@@ -123,3 +123,21 @@ export function alienFrames() {
     blink:[-1,0,1].map(shape=>alien({awake:true,blink:true,shape})),
   };
 }
+
+// ── 우주선 22×12 (오른쪽을 본다): 유리 덮개 안에 우주인 헬멧이 보인다. 행성계에서 마우스를 따라 난다 (시안 B안, 2026-12-07) ──
+const SHIP=[
+  '........bbbbb.......',
+  '......bbxWWWWbb.....',
+  '.....bxWWWWkkkBb....',
+  '.....bWWWWkvxvkB....',
+  '.....bWWWWkvvvkB....',
+  '..GgwwwwwwwwwwwwwW..',
+  '.GrrWWWWWWWWWWWWWWWw',
+  'GGrRwWWbWWWbWWWbWWw.',
+  '.GGggwwwwwwwwwwwww..',
+  '...GGggggggggggg....',
+];
+export function shipSprite() {
+  const g=grid(22,12);stamp(g,SHIP,1,1);
+  return toCanvas(outlined(g,'o'),SUIT);
+}
