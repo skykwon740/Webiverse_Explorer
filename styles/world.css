@@ -24,3 +24,9 @@
 .float-text.bonus {color:var(--node);}
 @keyframes float-up {0% {opacity:0;translate:0 6px;} 15% {opacity:1;translate:0 0;} 70% {opacity:1;} 100% {opacity:0;translate:0 -36px;}}
 @media (prefers-reduced-motion: reduce) {.float-text {animation:float-fade 1.6s forwards;} @keyframes float-fade {0%,70% {opacity:1;} 100% {opacity:0;}}}
+
+/* 고화질 픽셀 시안 (2026-12-07): 지구본 뒤 우주 배경 · 길 빛 번짐 */
+#space { pointer-events:none; }
+/* 길 칸만 찍힌 층을 흐리게 겹쳐 길이 스스로 빛나는 것처럼 보이게 한다 */
+#glow { pointer-events:none; image-rendering:auto; filter:blur(10px) saturate(1.4) brightness(1.15); mix-blend-mode:screen; opacity:.8; }
+body.results-open #space, body.results-open #glow, body.at-home #space, body.at-home #glow { display:none; }
