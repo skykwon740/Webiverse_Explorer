@@ -155,6 +155,9 @@ function startGame({draft=false,initialQuery=''}={}) {
     }
     if(followEl.hidden===out)followEl.hidden=!out;
   }
+  // 다른 창에서 행성계를 초기화하면(자리 비움 초기화 포함) 열어 둔 행성이 저장에서 사라진다. 그대로 두면 다음 그리기에서 멈춰
+  // 걷기가 안 되고 지운 지구본을 다시 저장하므로, 이 창도 저장을 멈추고 행성계로 돌아간다 (사용자 신고 2026-12-07)
+  addEventListener('storage',()=>{if(!currentPlanet()){stopSaving();location.assign(planetUrl(null));}});
   addEventListener('pagehide',flushMovementSave);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flushMovementSave();});
   bindSearch(startNewPlanet);
