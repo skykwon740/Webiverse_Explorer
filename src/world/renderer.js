@@ -57,7 +57,6 @@ function resize() {
   requestRedraw();
 }
 const rgb = h => { const n = parseInt(h.slice(1), 16); return 0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16); };
-const BG = rgb('#16161c');
 function loadSprite(path,w,h,onLoad=()=>{}) {
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const image=document.createElement('img');image.onload=()=>{const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(image,0,0,w,h);onLoad();requestRedraw();};
@@ -161,7 +160,7 @@ function render(now, drawLabels) {
   const grid = px >= 5;
   const unexploredNodeCells=resultsOpen?new Set(state.nodes.filter(node=>!node.awakened).map(nodeCell)):null;
   const y0 = Math.max(0, Math.floor(cy - R)), y1e = Math.min(H, Math.ceil(cy + R));
-  buf.fill(resultsOpen ? 0 : BG); above.fill(-1);   // 결과 화면: 지구본 바깥은 투명 → 뒤의 별밭(.result-stars)이 보인다
+  buf.fill(0); above.fill(-1);   // 지구본 바깥은 투명 → 탐색 화면에서는 뒤의 우주 배경(world/sky.js), 결과 화면에서는 바탕색이 보인다
   for (let y = y0; y < y1e; y++) {
     const dy = (cy - y - 0.5) / R;
     let left = -1;
