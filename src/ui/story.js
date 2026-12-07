@@ -5,7 +5,7 @@ import {loadFamilyScores} from '../content/family-scores.js';
 // 정보창: 첫 문장, 대표 이미지, 원문·이미지 버튼, 관심·메모 자리.
 // 이동 조작(“단어”의 가족들 3칸)은 정보창과 따로 #familyPanel에 둔다. 열 때와 ↻를 누를 때마다 가족을 새로 뽑는다.
 const $=id=>document.getElementById(id);
-const storyEl=$('story'),familyEl=$('familyPanel'),imageEl=$('storyImage'),ruleEl=$('familyRule'),summaryEl=$('storySummary'),guideEl=$('familyGuide'),listEl=$('familyBoxes');
+const storyEl=$('story'),familyEl=$('familyPanel'),imageEl=$('storyImage'),summaryEl=$('storySummary'),guideEl=$('familyGuide'),listEl=$('familyBoxes');
 const titleEl=$('familyTitle'),rerollEl=$('familyReroll'),retryEl=$('storyRetry');
 const keyOf=n=>n.lang+':'+n.t;
 const FAMILY_FAILED='가족을 불러오지 못했다. 연결을 확인하고 다시 불러오기를 눌러라.';
@@ -108,7 +108,6 @@ export function createStory({onChoose,onFirstContact,onToggle,planFamily,onPrevi
   function open(n) {
     if(node)return;
     node=n;titleEl.textContent=`“${n.t}”의 가족들`;
-    ruleEl.textContent='위키백과 문서 속 링크된 단어들 중 무작위로 고른 3개이다.\n만나고 싶은 단어를 선택하라.';   // 줄바꿈은 CSS pre-line
     storyEl.hidden=false;familyEl.hidden=false;onToggle(true);
     // 처음 열면 만난 외계인이 된다 (문서당 1회, 사용자 결정 2026-11-21). 저장된 깃발로 판단한다
     if(visitCurrent())onFirstContact?.(n);

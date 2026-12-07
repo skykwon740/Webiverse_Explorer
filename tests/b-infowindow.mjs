@@ -89,15 +89,14 @@ finishExtension();
 // 3) 도착(남은 길 없음·여정 아님)하면 자동으로 열리고, 첫 접촉은 한 번
 arrive();
 assert.equal($('resultActions').hidden,false);assert.equal($('story').hidden,false);
-// 이동 조작(가족 고르기)은 정보창과 따로 뜬다. 가족 기준을 구체적으로 적는다 (12/05 정보창 수정 21·23)
+// 이동 조작(가족 고르기)은 정보창과 따로 뜬다. 설명 문구(#familyRule)는 뺐다 (사용자 2026-12-07)
 assert.equal($('familyPanel').hidden,false);
 assert.equal($('familyTitle').textContent,'“농구”의 가족들');
-assert.equal($('familyRule').textContent,'위키백과 문서 속 링크된 단어들 중 무작위로 고른 3개이다.\n만나고 싶은 단어를 선택하라.');
 // 위키백과 원문은 정보창 안 첫 문장 아래에 늘 열려 있다. 원문 버튼은 없다. 이미지 창은 '이미지 더보기'로만 (12/05 정보창 수정)
 assert.equal($('wikiFrame').hidden,false);assert.match($('wikiFrame').src,/^https:\/\/ko\.wikipedia\.org\/wiki\/.*\?useformat=mobile$/);
 assert.equal($('viewer').hidden,true,'image window stays closed until asked');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-for(const gone of ['openStory','id="again"','interestPanel','embedWiki','memoToggle','memoSave','openWiki'])assert.equal(html.includes(gone),false,gone);
+for(const gone of ['id="familyRule"','openStory','id="again"','interestPanel','embedWiki','memoToggle','memoSave','openWiki'])assert.equal(html.includes(gone),false,gone);
 // 하트는 단어 이름 바로 오른쪽 (12/05 정보창 수정 22)
 assert.match(html,/<strong id="resultTitle"><\/strong>\s*<button id="heart"/);
 assert.ok(html.indexOf('id="familyPanel"')>html.indexOf('</section>\n</div>'),'family list lives outside the info window');

@@ -18,7 +18,6 @@ export const HOOKS={
   family:'#familyBoxes',   // 가족 3칸
   familyPanel:'#familyPanel', // 정보창과 따로 뜨는 가족 고르기 창
   familyHead:'.family-head', // “단어”의 가족들 제목 + ↻
-  familyRule:'#familyRule',  // 위키백과 문서 링크 단어 중 랜덤 3개
   familyGuide:'#familyGuide',
   autoMove:'#autoMove',    // 오른쪽 패널의 자동 이동 토글
   home:'.d-end',           // 오른쪽 패널의 '행성계로 돌아가기' 버튼
@@ -149,7 +148,7 @@ export function createTutorial({radio,onFinish,pause=READ_PAUSE,actions=ACTIONS}
       const started=once('journeyStart').then(v=>{chosen=true;return v;}),ended=once('journeyEnd');
       // 좁은 화면에서도 선택할 단어가 보이게 한 뒤 조작을 허용한다.
       $(HOOKS.family)?.scrollIntoView({block:'nearest'});
-      radio.spot(areaOf(HOOKS.familyHead,HOOKS.familyRule,HOOKS.family));
+      radio.spot(areaOf(HOOKS.familyHead,HOOKS.family));
       // 가족 카드에 마우스를 올려 보면(거리·길 미리보기) 넘어간다. 바로 눌러 버리면 이 안내는 건너뛴다
       const hovered=actions.touched(HOOKS.family);
       await guard(Promise.race([radio.line(`정보창 문서에 링크된 단어들이 이 외계인의 가족이다. 그중 ${$(HOOKS.family)?.children.length||3}명이 오른쪽에 나타났다.`),started]));
