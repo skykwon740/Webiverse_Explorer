@@ -67,23 +67,32 @@ export function planetGround(planet,cellVec,count) {
 // 우주 배경: 성운(한 번 그려 둠) + 깊이가 다른 별 세 겹 + 반짝임 + 별똥별.
 // draw(t, ox, oy): ox·oy 만큼 겹마다 다르게 밀려 멀고 가까운 느낌이 난다. 숫자는 모두 캔버스 픽셀 단위
 const PAD=24;
-export function createSpace(canvas,{seed=1,hue=215}={}) {
+// vivid(행성계, 2026-12-07 아스트로봇 은하 지도 참고): 짙고 뜨거운 구름 덩어리 + 검푸른 틈 + 반짝이 무리
+export function createSpace(canvas,{seed=1,hue=215,vivid=false}={}) {
   const g=canvas.getContext('2d');
   let W=0,H=0,nebula=null,stars=[],meteor=null,nextMeteor=2500,rand=seed*7919+1;
   const rnd=()=>hash(rand++);
   function paintNebula(w,h) {
     const layer=document.createElement('canvas');layer.width=w;layer.height=h;
     const lg=layer.getContext('2d'),image=lg.createImageData(w,h),px=new Uint32Array(image.data.buffer);
-    const deep=hslRgb(hue+18,.42,.055),far=hslRgb(hue+62,.4,.085);
-    const cloudA=hslRgb(hue-18,.62,.34),cloudB=hslRgb(hue+92,.55,.36),scale=3.2/Math.max(w,h);
+    const [deep,far,cloudA,cloudB,hot]=vivid
+      ?[hslRgb(hue-95,.5,.05),hslRgb(hue-68,.45,.085),hslRgb(hue,.8,.36),hslRgb(hue-62,.62,.27),hslRgb(hue+14,.9,.56)]
+      :[hslRgb(hue+18,.42,.055),hslRgb(hue+62,.4,.085),hslRgb(hue-18,.62,.34),hslRgb(hue+92,.55,.36)];
+    const scale=3.2/Math.max(w,h);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++) {
       const d=bayer(x,y)-.5;
       let c=mixRgb(deep,far,Math.max(0,Math.min(1,Math.round(((x/w)*.45+(y/h)*.55+d*.14)*7)/7)));
       const wx=x*scale,wy=y*scale,warp=fbm(wx*1.7,wy*1.7,seed+9,3)-.5;
       const a=fbm(wx+warp*1.3,wy-warp,seed,5),b=fbm(wx*1.3-warp,wy*1.3+warp*1.2,seed+41,4);
-      const la=Math.max(0,Math.min(3,Math.floor((a-.5)*15+d*1.3))),lb=Math.max(0,Math.min(3,Math.floor((b-.54)*15+d*1.3)));
-      if(la)c=mixRgb(c,cloudA,la*.11);
-      if(lb)c=mixRgb(c,cloudB,lb*.1);
+      if(vivid) {
+        const la=Math.max(0,Math.min(6,Math.floor((a-.4)*21+d*1.5))),lb=Math.max(0,Math.min(4,Math.floor((b-.48)*17+d*1.5)));
+        if(lb)c=mixRgb(c,cloudB,lb*.15);
+        if(la)c=mixRgb(c,la>4?hot:cloudA,Math.min(.72,la*.15));
+      } else {
+        const la=Math.max(0,Math.min(3,Math.floor((a-.5)*15+d*1.3))),lb=Math.max(0,Math.min(3,Math.floor((b-.54)*15+d*1.3)));
+        if(la)c=mixRgb(c,cloudA,la*.11);
+        if(lb)c=mixRgb(c,cloudB,lb*.1);
+      }
       px[y*w+x]=pack(c);
     }
     lg.putImageData(image,0,0);return layer;
@@ -98,6 +107,12 @@ export function createSpace(canvas,{seed=1,hue=215}={}) {
       for(let i=0;i<w*h/per;i++)stars.push({x:rnd()*w,y:rnd()*h,depth,layer,color:tones[layer][Math.floor(rnd()*3)],
         twinkle:layer>0&&rnd()<.45,rate:.6+rnd()*1.6,phase:rnd()*8});
     });
+    // 반짝이 무리: 분홍 수정 조각 같은 별이 한데 모여 제각각 깜빡인다
+    if(vivid)for(let n=0;n<w*h/42000;n++) {
+      const cx=rnd()*w,cy=rnd()*h;
+      for(let i=0;i<16;i++){const a=rnd()*6.283,r=rnd()*rnd()*11;stars.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r*.8,depth:.5,layer:2,
+        color:['#ff8fd8','#ffd1f2','#ffffff','#c79bff'][Math.floor(rnd()*4)],twinkle:true,rate:1.5+rnd()*2.5,phase:rnd()*8});}
+    }
   }
   const wrap=(v,m)=>((v%m)+m)%m;
   function draw(t,ox=0,oy=0) {

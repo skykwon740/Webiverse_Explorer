@@ -24,4 +24,13 @@ assert.deepEqual([...planetGround(planet,vec,64).terrain],[...ground.terrain]);
 const renderer=readFileSync(new URL('../src/world/renderer.js',import.meta.url),'utf8');
 assert.match(renderer,/alienSetKey===key/);
 assert.doesNotMatch(renderer,/===planet\)return alienSet/);
+
+// 행성계 행성의 윤기 점: 빛 쪽에 거의 흰 점이 생기고, 잠긴 행성에는 없다
+const {drawPlanet}=await import('../src/ui/home.js');
+const paintOf=locked=>{let out;drawPlanet({getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:i=>{out=i.data;},fillRect(){}})},planet,undefined,locked);return out;};
+const brightest=px=>{let best=0,at=0;for(let k=0;k<px.length;k+=4){const v=px[k]+px[k+1]+px[k+2];if(v>best){best=v;at=k/4;}}return {best,x:at%48,y:Math.floor(at/48)};};
+const shine=brightest(paintOf(false));
+assert.ok(shine.best>600,'윤기 점은 거의 흰색');
+assert.ok(shine.x<24&&shine.y<24,'빛이 왼쪽 위에서 오므로 윤기 점도 왼쪽 위');
+assert.ok(brightest(paintOf(true)).best<400,'잠긴 행성에는 윤기 점이 없다');
 console.log('pixel-art: ok');

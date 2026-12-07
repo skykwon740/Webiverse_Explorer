@@ -44,7 +44,7 @@
 .home-slot {position:absolute;left:0;top:0;width:132px;margin:-52px 0 0 -66px;transform-origin:66px 52px;will-change:transform;}
 .home-slot:hover,.home-slot:focus-within {z-index:200 !important;}
 .home-slot .home-planet {width:132px;padding:4px 4px 8px;gap:4px;}
-.home-slot .home-planet canvas {width:96px;height:96px;filter:brightness(calc(var(--light,1)*1.35)) saturate(1.2) drop-shadow(0 0 9px var(--halo,#6fdcff66));transition:transform .26s cubic-bezier(.34,1.56,.64,1);}
+.home-slot .home-planet canvas {width:96px;height:96px;filter:brightness(calc(var(--light,1)*1.35)) saturate(1.45) drop-shadow(0 0 9px var(--halo,#6fdcff66));transition:transform .26s cubic-bezier(.34,1.56,.64,1);}
 /* 시안: 고르면 행성이 통 튀며 커진다 */
 .home-slot .home-planet:hover canvas,.home-slot .home-planet:focus-visible canvas {transform:scale(1.14);}
 .home-slot .home-plus {width:96px;height:96px;font-size:36px;}
@@ -126,5 +126,9 @@
 .home-sun-glow {position:absolute;left:50%;top:50%;z-index:49;width:440px;height:440px;margin:-220px 0 0 -220px;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle,#ffc46b70 0,#f08a4b38 24%,#f08a4b12 46%,#f08a4b00 68%);mix-blend-mode:screen;animation:home-sun-pulse 4.6s ease-in-out infinite;}
 @keyframes home-sun-pulse {0%,100% {transform:scale(.94);opacity:.82;} 50% {transform:scale(1.06);opacity:1;}}
-.home-flat .home-fx,.home-flat .home-sun-glow {display:none;}
+.home-flat .home-fx,.home-flat .home-sun-glow,.home-flat .home-sparks {display:none;}
+/* 아스트로봇 은하 지도 참고 (2026-12-07): 궤도는 빛 번지는 이어진 선(.home-fx 에 그림), 고른 행성 둘레 반짝이 층 */
+.home-orbit {border-color:transparent;}
+.home-fx {filter:drop-shadow(0 0 3px #ff7fd8cc);}
+.home-sparks {position:absolute;inset:0 auto auto 0;z-index:300;image-rendering:pixelated;pointer-events:none;cursor:default;}
 @media (prefers-reduced-motion: reduce) {.home-sun-glow {animation:none;} .home-slot .home-planet canvas {transition:none;}}

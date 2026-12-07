@@ -1,6 +1,6 @@
 // 홈화면 = 행성계 (팀 결정: 홈화면 · 잠금된 새로운 행성 · 행성마다 진행도 · 행성계 마지막 페이지).
 // 처음 들어올 때와 탐험을 마친 뒤에 같은 화면을 본다. 행성에는 지금까지 걸어온 길이 무늬로 남는다.
-import {createSpace,planetGround,bayer,hexRgb} from '../world/art.js';   // 고화질 픽셀 시안(2026-12-07): 탐험 화면과 같은 우주·땅
+import {createSpace,planetGround,bayer,hexRgb,mixRgb} from '../world/art.js';   // 고화질 픽셀 시안(2026-12-07): 탐험 화면과 같은 우주·땅
 import {makeShareUrl,renderQr} from './share.js';   // 공유 링크·QR (주소창·스크립트를 다루므로 ui 층)
 import {startHomeTour} from './home-tour.js';
 import {planetList,metOn,rankScoreOn} from '../core/planets.js';
@@ -26,7 +26,7 @@ export function drawPlanet(canvas,planet,{paint=new Map(),here=-1}={},locked=fal
   const [lat,lon0]=here>=0?ll(cellVec(here)):[20,-30],lon=lon0+spin;
   const cl=Math.cos(lat*RAD),sl=Math.sin(lat*RAD),co=Math.cos(lon*RAD),so=Math.sin(lon*RAD);
   const {tones,terrain,patch}=groundFor(planet);
-  const r=SIZE/2-1;
+  const r=SIZE/2-1,gm=Math.hypot(light[0],light[1],light[2]+1),gloss=[light[0]/gm,light[1]/gm,(light[2]+1)/gm];   // 빛과 눈 사이 방향: 윤기 점이 생기는 곳
   for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++) {
     const dx=(x+.5-SIZE/2)/r,dy=(SIZE/2-y-.5)/r,d2=dx*dx+dy*dy;
     if(d2>1)continue;
@@ -41,6 +41,11 @@ export function drawPlanet(canvas,planet,{paint=new Map(),here=-1}={},locked=fal
       rgb=tones[patch[cell]][rim>.8&&f>.45?3:rim>.5+d*.2?2:rim>.2+d*.2?1:0][shade];
     }
     if(locked)rgb=rgb.map(v=>Math.round(v*.55));
+    else {
+      // 장난감처럼 반들반들한 윤기 점 (아스트로봇 은하 지도의 행성 참고): 속은 거의 흰색, 둘레는 디더로 번진다
+      const shine=Math.max(0,dx*gloss[0]+dy*gloss[1]+z*gloss[2])**60;
+      if(shine>.5+d*.2)rgb=mixRgb(rgb,[255,255,255],.82);else if(shine>.16+d*.22)rgb=mixRgb(rgb,[255,255,255],.3);
+    }
     const k=(y*SIZE+x)*4;px[k]=rgb[0];px[k+1]=rgb[1];px[k+2]=rgb[2];px[k+3]=255;
   }
   g.putImageData(image,0,0);
@@ -119,7 +124,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   root.innerHTML=`<canvas class="home-stars" aria-hidden="true"></canvas>
     <h1 id="homeTitle">행성계</h1>
     <p class="home-hint">새 단어를 탐험하여 행성계를 넓혀보아요.</p>
-    <div class="home-system"><div class="home-space"><canvas class="home-fx" aria-hidden="true"></canvas><span class="home-sun-glow" aria-hidden="true"></span><canvas class="home-sun" width="${SUN_SIZE}" height="${SUN_SIZE}" aria-hidden="true"></canvas><ol class="home-planets"></ol></div></div>
+    <div class="home-system"><div class="home-space"><canvas class="home-fx" aria-hidden="true"></canvas><span class="home-sun-glow" aria-hidden="true"></span><canvas class="home-sun" width="${SUN_SIZE}" height="${SUN_SIZE}" aria-hidden="true"></canvas><ol class="home-planets"></ol><canvas class="home-sparks" aria-hidden="true"></canvas></div></div>
     <section class="home-summary" aria-label="탐험 통계"></section>
     <div class="home-actions"><button type="button" class="home-share">내 행성계 공유하기</button></div>
     <button type="button" class="home-reset">다시 시작하기</button>
@@ -176,6 +181,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
     system.style.width=layout.width*k+'px';system.style.height=layout.height*k+'px';space.style.transform=`scale(${k})`;
   };
   let t=0;
+  const spots=[];   // 행성마다 지금 자리(궤도 좌표)와 크기: 고른 행성 둘레의 반짝이가 따라간다
   const place=()=>{
     if(root.classList.contains('home-flat')){slots.forEach(s=>{s.style.transform=s.style.zIndex=s.style.filter='';});return;}
     layout.orbits.forEach((o,i)=>{
@@ -183,25 +189,39 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
       const bob=Math.sin(t*1.4+i*2.2)*3;   // 시안: 행성이 제각각 둥실 떠오르내린다
       s.style.transform=`translate(${cx+p.x}px,${(cy+p.y+bob).toFixed(1)}px) scale(${p.scale.toFixed(3)})`;
       s.style.zIndex=String(p.z);s.style.setProperty('--light',p.light.toFixed(2));
+      spots[i]={x:cx+p.x,y:cy+p.y+bob,scale:p.scale};
     });
   };
   fit();place();
   const onResize=()=>{if(!root.isConnected){globalThis.removeEventListener?.('resize',onResize);return;}fit();place();};
   globalThis.addEventListener?.('resize',onResize);
   // 마우스를 올리거나 키보드로 고른 동안 멈춘다
-  let held=0,focused=false;
-  list.addEventListener('pointerover',e=>{if(e.target.closest?.('.home-planet'))held=1;});
-  list.addEventListener('pointerout',e=>{if(!e.relatedTarget?.closest?.('.home-planet'))held=0;});
-  root.addEventListener('focusin',e=>{focused=!!e.target.closest?.('.home-planet');});
-  root.addEventListener('focusout',()=>{focused=false;});
+  let held=0,focused=false,picked=-1;   // picked: 지금 고른 행성 칸 번호 (새 행성 칸은 빼고), 없으면 -1
+  const slotOf=e=>slots.indexOf(e.target.closest?.('.home-planet:not(.home-add)')?.parentElement);
+  list.addEventListener('pointerover',e=>{if(e.target.closest?.('.home-planet')){held=1;picked=slotOf(e);}});
+  list.addEventListener('pointerout',e=>{if(!e.relatedTarget?.closest?.('.home-planet')){held=0;picked=-1;}});
+  root.addEventListener('focusin',e=>{focused=!!e.target.closest?.('.home-planet');if(focused)picked=slotOf(e);});
+  root.addEventListener('focusout',()=>{focused=false;picked=-1;});
 
   // 시안: 궤도를 따라 흐르는 빛점과 행성 뒤에 남는 반짝이 꼬리 (그림 한 칸 = 화면 2px)
   const fx=root.querySelector('.home-fx');
   fx.width=Math.ceil(layout.width/2);fx.height=Math.ceil(layout.height/2);
   fx.style.width=layout.width+'px';fx.style.height=layout.height+'px';
+  // 궤도 선 (아스트로봇 은하 지도 참고, 2026-12-07): 점선 대신 끊기지 않는 밝은 선. 한 번 그려 두고 장면마다 붙인다.
+  // 칸 단위 타원을 가로·세로로 한 번씩 훑어 한 칸 굵기로 끊김 없이 찍는다
+  const rings=document.createElement('canvas');rings.width=fx.width;rings.height=fx.height;
+  {
+    const rg=rings.getContext('2d'),ox=cx/2,oy=cy/2;rg.fillStyle='#ffe3f5';
+    for(const o of layout.orbits) {
+      const rx=o.rx/2,ry=o.ry/2;
+      for(let x=-Math.floor(rx);x<=rx;x++){const y=ry*Math.sqrt(1-(x/rx)**2);if(ry*ry*Math.abs(x)<=rx*rx*y)for(const s of [1,-1])rg.fillRect(Math.round(ox+x),Math.round(oy+s*y),1,1);}
+      for(let y=-Math.floor(ry);y<=ry;y++){const x=rx*Math.sqrt(1-(y/ry)**2);if(ry*ry*x>rx*rx*Math.abs(y))for(const s of [1,-1])rg.fillRect(Math.round(ox+s*x),Math.round(oy+y),1,1);}
+    }
+  }
   function drawOrbitFx(now) {
     const g=fx.getContext('2d');g.clearRect(0,0,fx.width,fx.height);
     if(root.classList.contains('home-flat'))return;
+    g.globalAlpha=.46;g.drawImage(rings,0,0);   // 이름·계급 글 뒤를 지나가므로 너무 밝지 않게
     const at=(o,a)=>[Math.round((cx+o.rx*Math.cos(a))/2),Math.round((cy+o.ry*Math.sin(a))/2)];
     layout.orbits.forEach((o,i)=>{
       for(let n=0;n<2;n++) {
@@ -217,6 +237,20 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
     });
     g.globalAlpha=1;
   }
+  drawOrbitFx(0);   // 움직임 줄이기 설정에서도 궤도 선은 보인다
+  // 고른 행성 둘레에서 노란 별이 깜빡이며 돈다 (아스트로봇 은하 지도에서 고른 행성의 반짝임 참고). 글이 있는 아래쪽은 비운다
+  const sparks=root.querySelector('.home-sparks');
+  sparks.width=fx.width;sparks.height=fx.height;sparks.style.width=fx.style.width;sparks.style.height=fx.style.height;
+  function drawSparks(now) {
+    const g=sparks.getContext('2d');g.clearRect(0,0,sparks.width,sparks.height);
+    const spot=spots[picked];if(!spot||root.classList.contains('home-flat'))return;
+    for(let k=0;k<10;k++) {
+      const a=k*.628+now/2600,size=(Math.floor(now/110)+k*2)%5;if(!size||Math.sin(a)>.5)continue;
+      const r=(56+k*37%21)*spot.scale,x=Math.round((spot.x+Math.cos(a)*r)/2),y=Math.round((spot.y+Math.sin(a)*r)/2);
+      g.fillStyle='#ffe066';if(size>1){g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);}if(size>3){g.fillRect(x-2,y,5,1);g.fillRect(x,y-2,1,5);}
+      g.fillStyle='#ffffff';g.fillRect(x,y,1,1);
+    }
+  }
   // 해 쪽에서 오는 빛: 해보다 뒤(위)에 있으면 얼굴 전체가, 앞(아래)에 있으면 위쪽만 밝다
   const lightAt=i=>{
     const o=layout.orbits[i];if(!o||root.classList.contains('home-flat'))return LIGHT;
@@ -224,7 +258,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
     return v.map(x=>x/m);
   };
   // 우주 배경: 탐험 화면과 같은 성운·별·별똥별. 천천히 흐르고 마우스를 따라 겹마다 다르게 밀린다
-  const sky=createSpace(root.querySelector('.home-stars'),{seed:3,hue:228});
+  const sky=createSpace(root.querySelector('.home-stars'),{seed:3,hue:330,vivid:true});
   let aimX=0,aimY=0,lookX=0,lookY=0;
   const sizeSky=()=>{sky.resize(Math.ceil((globalThis.innerWidth||1200)/2),Math.ceil((globalThis.innerHeight||800)/2));sky.draw(performance.now(),lookX,lookY);};
   sizeSky();globalThis.addEventListener?.('resize',()=>{if(root.isConnected)sizeSky();});
@@ -239,7 +273,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
       const dt=Math.min(.1,(now-prev)/1000);prev=now;
       if(!held&&!focused){t+=dt;place();}
       if(now-lastSpin>=80){lastSpin=now;const s=(now-t0)/1000;spinning.forEach((p,i)=>drawPlanet(p.canvas,p.planet,p.map,p.locked,s*p.speed,lightAt(i)));drawSun(sun,s);}
-      if(now-lastSky>=40){lastSky=now;lookX+=(aimX-lookX)*.08;lookY+=(aimY-lookY)*.08;sky.draw(now,(now-t0)*.0016+lookX,lookY);drawOrbitFx(now);}
+      if(now-lastSky>=40){lastSky=now;lookX+=(aimX-lookX)*.08;lookY+=(aimY-lookY)*.08;sky.draw(now,(now-t0)*.0016+lookX,lookY);drawOrbitFx(now);drawSparks(now);}
       requestAnimationFrame(turn);
     };
     requestAnimationFrame(turn);
