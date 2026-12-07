@@ -39,8 +39,11 @@ function appEntries(storage) {
 export async function makeShareUrl(storage=globalThis.localStorage) {
   const bytes=new TextEncoder().encode(JSON.stringify({v:1,entries:appEntries(storage)}));
   const payload=base64url(await transform(bytes,'compress'));
-  // Always share the public GitHub Pages app, including when the link is created locally.
-  const url=new URL('https://skykwon740.github.io/umm/');url.hash=`galaxy=${payload}`;return url.href;
+  // Deployed module location tracks the Pages project path if the repository is renamed.
+  // Local previews instead point at the public app so the copied link isn't a localhost URL.
+  const local=location.protocol==='file:'||/^(localhost|127(?:\.\d{1,3}){1,3}|\[::1\])$/.test(location.hostname);
+  const url=local?new URL('https://skykwon740.github.io/Webiverse_Explorer/'):new URL('../../',import.meta.url);
+  url.hash=`galaxy=${payload}`;return url.href;
 }
 export async function restoreSharedGalaxy(storage=globalThis.localStorage) {
   const match=location.hash.match(/^#galaxy=([A-Za-z0-9_-]+)$/);if(!match)return false;
