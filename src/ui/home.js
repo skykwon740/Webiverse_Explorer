@@ -1,6 +1,7 @@
 // 홈화면 = 행성계 (팀 결정: 홈화면 · 잠금된 새로운 행성 · 행성마다 진행도 · 행성계 마지막 페이지).
 // 처음 들어올 때와 탐험을 마친 뒤에 같은 화면을 본다. 행성에는 지금까지 걸어온 길이 무늬로 남는다.
-import {createStarfield} from './stars.js';
+import {createSpace} from '../world/art.js';   // 픽셀 우주 배경 (성운·별 세 겹·별똥별)
+import {flyShip} from './home-ship.js';       // 마우스를 따라 나는 우주선 + 행성에 들어갈 때 워프
 import {makeShareUrl,renderQr} from './share.js';   // 공유 링크·QR (주소창·스크립트를 다루므로 ui 층)
 import {startHomeTour} from './home-tour.js';
 import {planetList,metOn,rankScoreOn} from '../core/planets.js';
@@ -119,6 +120,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   const sun=root.querySelector('.home-sun');drawSun(sun);
   const list=root.querySelector('.home-planets'),space=root.querySelector('.home-space'),system=root.querySelector('.home-system'),spinning=[];
   const planets=planetList(storage),slots=[];
+  let ship=null;   // 움직임 줄이기 설정이면 없다 → 워프 없이 바로 들어간다
   for(const planet of planets) {
     const met=metOn(storage,planet.id),score=rankScoreOn(storage,planet.id),rank=rankOf(score).rank;
     const item=document.createElement('li'),button=document.createElement('button');
@@ -129,7 +131,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
     const tier=RANKS.length-rankOf(score).index;
     const map=readPlanetMap(storage,planet.id);
     button.insertAdjacentHTML('beforeend',`<b>${esc(planet.name)}</b><span class="home-rank"><b class="home-grade">${tier}급</b><span>${esc(rank.name)}</span></span>${meter(met,score,map.paint.size)}`);
-    button.addEventListener('click',()=>onEnter(planet.id));
+    button.addEventListener('click',()=>ship?ship.warp(canvas,()=>onEnter(planet.id)):onEnter(planet.id));   // 워프가 끝난 뒤 들어간다
     drawPlanet(canvas,planet,map);
     spinning.push({canvas,planet,map,locked:false,speed:5+planet.id%3*1.5});
     item.className='home-slot';item.append(button);list.append(item);slots.push(item);
@@ -185,21 +187,29 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
   root.addEventListener('focusin',e=>{focused=!!e.target.closest?.('.home-planet');});
   root.addEventListener('focusout',()=>{focused=false;});
 
-  // 행성이 제자리에서 돌고(자전) 해 둘레를 돈다(공전). 움직임 줄이기 설정이면 둘 다 멈춘다
+  // 우주 배경: 청록·남색 성운 + 깊이가 다른 별 세 겹 + 별똥별 (픽셀 시안, 2026-12-07).
+  // 천천히 흐르고 마우스를 따라 겹마다 다르게 밀린다. 그림 한 칸 = 화면 2px
+  const sky=createSpace(root.querySelector('.home-stars'),{seed:3,hue:175});
+  let aimX=0,aimY=0,lookX=0,lookY=0;
+  const sizeSky=()=>{sky.resize(Math.ceil((globalThis.innerWidth||1200)/2),Math.ceil((globalThis.innerHeight||800)/2));sky.draw(performance.now(),lookX,lookY);};
+  sizeSky();globalThis.addEventListener?.('resize',()=>{if(root.isConnected)sizeSky();});
+  root.addEventListener('pointermove',e=>{aimX=(e.clientX/innerWidth-.5)*26;aimY=(e.clientY/innerHeight-.5)*16;});
+
+  // 행성이 제자리에서 돌고(자전) 해 둘레를 돈다(공전). 움직임 줄이기 설정이면 둘 다 멈추고 우주선·워프도 없다
   const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(!still&&typeof requestAnimationFrame==='function') {
-    let lastSpin=0,prev=performance.now();const t0=prev;
+    ship=flyShip(root);
+    let lastSpin=0,lastSky=0,prev=performance.now();const t0=prev;
     const turn=now=>{
       if(!root.isConnected)return;
       const dt=Math.min(.1,(now-prev)/1000);prev=now;
       if(!held&&!focused){t+=dt;place();}
       if(now-lastSpin>=80){lastSpin=now;const s=(now-t0)/1000;spinning.forEach(p=>drawPlanet(p.canvas,p.planet,p.map,p.locked,s*p.speed));drawSun(sun,s);}
+      if(now-lastSky>=40){lastSky=now;lookX+=(aimX-lookX)*.08;lookY+=(aimY-lookY)*.08;sky.draw(now,(now-t0)*.0016+lookX,lookY);}
       requestAnimationFrame(turn);
     };
     requestAnimationFrame(turn);
   }
-  const stars=root.querySelector('.home-stars');
-  createStarfield(stars);   // 탐험 결과 화면과 같은 별밭 (일부 반짝임)
   const missions=planets.map(p=>{try{return JSON.parse(storage?.getItem(`umm.mission@${p.id}`))?.met??[];}catch{return[];}});
   const totalMet=missions.reduce((sum,met)=>sum+new Set(met).size,0);
   const rankCount=planets.filter(p=>rankOf(rankScoreOn(storage,p.id)).index===RANKS.length-1).length;   // 1급(행성의 지배자)이 된 행성: 계급 점수 기준

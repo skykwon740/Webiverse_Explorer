@@ -1,5 +1,6 @@
 import {state,load,initializeWalker,tickAnimation,nextWalkStep,requestRedraw,consumeRedraw,updateNodeDescription,flushMovementSave,stopSaving} from './core/state.js';
 import {resize,render,project,pose,PX,setFamilyPreview} from './world/renderer.js';
+import {createExploreSky} from './world/sky.js';
 import {initializeCamera,focusCamera,followWalker,tickCamera,resumeTracking} from './world/camera.js';
 import {createNavigation} from './world/navigation.js';
 import {bindInput} from './world/input.js';
@@ -73,6 +74,7 @@ if(params.has('new')) {
 function startGame({draft=false,initialQuery=''}={}) {
   load();
   loadInterests();
+  createExploreSky({seed:currentPlanet()?.id??1});   // 행성 뒤 우주 배경
   const memo=createMemo();
   let next=null;   // 가족을 고른 뒤 걸어가야 할 외계인
   // 오른쪽 패널의 자동 이동 토글. 저장이 막힌 브라우저에서도 기본값(켜짐)으로 동작한다
