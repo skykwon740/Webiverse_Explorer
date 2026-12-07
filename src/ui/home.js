@@ -260,7 +260,7 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
     return v.map(x=>x/m);
   };
   // 우주 배경: 탐험 화면과 같은 성운·별·별똥별. 천천히 흐르고 마우스를 따라 겹마다 다르게 밀린다
-  const sky=createSpace(root.querySelector('.home-stars'),{seed:3,hue:330,vivid:true});
+  const sky=createSpace(root.querySelector('.home-stars'),{seed:3,hue:175});
   let aimX=0,aimY=0,lookX=0,lookY=0;
   const sizeSky=()=>{sky.resize(Math.ceil((globalThis.innerWidth||1200)/2),Math.ceil((globalThis.innerHeight||800)/2));sky.draw(performance.now(),lookX,lookY);};
   sizeSky();globalThis.addEventListener?.('resize',()=>{if(root.isConnected)sizeSky();});
