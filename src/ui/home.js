@@ -224,11 +224,14 @@ export function createHome({storage,onEnter,onCreate,onReset}) {
     const link=modal.querySelector('input'),status=modal.querySelector('.home-share-status'),qr=modal.querySelector('.home-qr');
     try {
       link.value=await makeShareUrl(storage);await renderQr(qr,link.value);
-    } catch {
-      qr.classList.add('error');qr.textContent='QR 코드를 표시할 수 없습니다.';
-      status.textContent='QR 생성에 실패했습니다. 링크를 복사해 공유해주세요.';
+    } catch(error) {
+      qr.classList.add('error');
+      const tooLarge=error?.code==='QR_CAPACITY';
+      qr.textContent=tooLarge?'행성계 데이터가 QR 코드 하나에 담기에는 너무 많습니다.':'QR 코드를 표시할 수 없습니다.';
+      status.textContent=link.value?'아래 공유 링크 복사 버튼으로 계속 공유할 수 있습니다.':'공유 링크를 만들지 못했습니다.';
     }
-    modal.querySelector('.home-copy').onclick=async()=>{try{await navigator.clipboard.writeText(link.value);status.textContent='링크를 복사했습니다.';}catch{link.select();status.textContent='링크를 선택해 복사해주세요.';}};
+    const copyButton=modal.querySelector('.home-copy');copyButton.disabled=!link.value;
+    copyButton.onclick=async()=>{try{await navigator.clipboard.writeText(link.value);status.textContent='링크를 복사했습니다.';}catch{link.select();status.textContent='링크를 선택해 복사해주세요.';}};
     modal.querySelector('.home-share-close').onclick=()=>{modal.hidden=true;};
   });
   root.querySelector('.home-reset').addEventListener('click',()=>onReset?.());

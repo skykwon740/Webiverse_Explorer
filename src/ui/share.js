@@ -82,5 +82,17 @@ async function loadQrLibrary() {
 }
 export async function renderQr(element,value) {
   const QRCode=await loadQrLibrary();element.replaceChildren();
-  new QRCode(element,{text:value,width:216,height:216,colorDark:'#16161c',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L});
+  const size=Math.min(640,Math.max(216,Math.ceil(216*Math.sqrt(value.length/400))));
+  element.style.setProperty('--qr-size',`${size}px`);
+  try {
+    new QRCode(element,{text:value,width:size,height:size,colorDark:'#16161c',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L});
+  } catch(error) {
+    element.replaceChildren();
+    if(/code length overflow/i.test(String(error?.message))) {
+      const capacityError=new Error('QR payload exceeds the capacity of one code');
+      capacityError.code='QR_CAPACITY';
+      throw capacityError;
+    }
+    throw error;
+  }
 }
